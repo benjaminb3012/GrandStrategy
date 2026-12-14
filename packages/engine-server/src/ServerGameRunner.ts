@@ -7,33 +7,35 @@ import type { Game } from "@openfront/engine/game/Game";
 /**
  * Server-side host for the existing deterministic simulation.
  *
- * The engine callback is intentionally not forwarded: raw GameUpdates are
- * currently designed for the omniscient client simulation and must never be
- * broadcast to players. Player-specific views will be produced by ViewBuilder.
+ * Raw GameUpdates are intentionally discarded: they are designed for the
+ * omniscient client simulation and must not be broadcast to players.
+ * Player-specific projections will be produced by ViewBuilder.
  */
 export class ServerGameRunner {
-  private constructor(private readonly runner: GameRunner) {}
+  private constructor(
+    private readonly runner: GameRunner,
+    private readonly readFailure: () => ErrorUpdate | null,
+  ) {}
 
   static async create(
     gameStart: GameStartInfo,
     map: MapFiles,
-    gitCommit?: string,
   ): Promise<ServerGameRunner> {
-    // A server runner has no client identity. Turns are stamped with the
-    // authenticated connection identity before they reach the engine.
+    let failure: ErrorUpdate | null = null;
     const runner = await createGameRunner(
       gameStart,
       undefined,
       map,
-      (_update: GameUpdateViewData | ErrorUpdate) => {
-        // Deliberately discard omniscient engine updates at this boundary.
+      (update: GameUpdateViewData | ErrorUpdate) => {
+        if (!("updates" in update)) failure = update;
       },
     );
-    return new ServerGameRunner(runner);
+    return new ServerGameRunner(runner, () => failure);
   }
 
-  /** Queue a fully validated turn. Validation and identity binding belong to the host. */
+  /** Queue a fully validated turn. Identity binding belongs to the host. */
   addTurn(turn: Turn): void {
+    this.assertHealthy();
     this.runner.addTurn(turn);
   }
 
@@ -43,17 +45,29 @@ export class ServerGameRunner {
 
   /** Execute exactly one deterministic simulation tick. */
   executeNextTick(): boolean {
+    this.assertHealthy();
     if (this.pendingTurns() === 0) return false;
-    return this.runner.executeNextTick();
+    const executed = this.runner.executeNextTick();
+    this.assertHealthy();
+    return executed;
   }
 
-  /** The authoritative state is only exposed inside the trusted server package. */
+  /** Authoritative state; keep this reference inside trusted server code. */
   get state(): Game {
+    this.assertHealthy();
     return this.runner.game;
   }
 
   /** Snapshot is only valid between ticks; GameRunner enforces this invariant. */
   snapshot(): Uint8Array {
+    this.assertHealthy();
     return this.runner.snapshot();
+  }
+
+  private assertHealthy(): void {
+    const failure = this.readFailure();
+    if (failure !== null) {
+      throw new Error(`authoritative simulation failed: ${failure.errMsg}`);
+    }
   }
 }

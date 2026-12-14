@@ -102,13 +102,15 @@ describe("authoritative game coordinator", () => {
     expect(fake.tick()).toBe(1);
     expect(game.pendingTurns()).toBe(0);
   });
-});
+  it("keeps the game suspended when authoritative restoration fails", async () => {
+    const fake = fakeRunner(true, true);
+    const game = new AuthoritativeGame(fake.runner);
+    game.submitCommittedTurn({ turnNumber: 1, intents: [] });
+    await expect(game.executeNextTick()).rejects.toThrow(/restoration failed/);
+    expect(game.recoveryState()).toBe("failed");
+    expect(() =>
+      game.submitCommittedTurn({ turnNumber: 2, intents: [] }),
+    ).toThrow(/suspended/);
+  });
 
-it("keeps the game suspended when authoritative restoration fails", async () => {
-  const fake = fakeRunner(true, true);
-  const game = new AuthoritativeGame(fake.runner);
-  game.submitCommittedTurn({ turnNumber: 1, intents: [] });
-  await expect(game.executeNextTick()).rejects.toThrow(/restoration failed/);
-  expect(game.recoveryState()).toBe("failed");
-  expect(() => game.submitCommittedTurn({ turnNumber: 2, intents: [] })).toThrow(/suspended/);
 });

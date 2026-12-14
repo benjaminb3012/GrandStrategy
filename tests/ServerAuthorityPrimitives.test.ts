@@ -14,6 +14,12 @@ describe("server authority primitives", () => {
     expect(() => queue.enqueue({ turnNumber: 2, intents: [] })).toThrow(/strictly increasing/);
   });
 
+  it("rejects turns when the bounded queue is full", () => {
+    const queue = new IntentQueue(1);
+    queue.enqueue({ turnNumber: 1, intents: [] });
+    expect(() => queue.enqueue({ turnNumber: 2, intents: [] })).toThrow(/capacity/);
+  });
+
   it("publishes spectator views only after the configured delay", () => {
     const queue = new SpectatorView<string>(2);
     queue.enqueue(1, "tick-1");

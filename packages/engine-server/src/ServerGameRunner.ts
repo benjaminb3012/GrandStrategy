@@ -1,6 +1,6 @@
 import type { ErrorUpdate, GameUpdateViewData } from "@openfront/engine-api/game/GameUpdates";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
-import type { ClientID, GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
+import type { GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
 import { createGameRunner, type GameRunner } from "@openfront/engine/GameRunner";
 import type { Game } from "@openfront/engine/game/Game";
 

@@ -2,4 +2,8 @@ export { ServerGameRunner } from "./ServerGameRunner";
 export { IntentQueue } from "./IntentQueue";
 export { SpectatorView } from "./SpectatorView";
 export { RecoveryManager } from "./RecoveryManager";
+export { VisibilityState } from "./VisibilityState";
+export type { KnownContact } from "./VisibilityState";
+export { ViewBuilder } from "./ViewBuilder";
+export type { PlayerView, PlayerUnitView, UnitObservation } from "./ViewBuilder";
 export type { RecoveryState } from "./RecoveryManager";

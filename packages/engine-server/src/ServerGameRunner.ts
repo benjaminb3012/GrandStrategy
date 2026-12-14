@@ -1,7 +1,11 @@
 import type { ErrorUpdate, GameUpdateViewData } from "@openfront/engine-api/game/GameUpdates";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
 import type { GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
-import { createGameRunner, type GameRunner } from "@openfront/engine/GameRunner";
+import {
+  createGameRunner,
+  createGameRunnerFromSnapshot,
+  type GameRunner,
+} from "@openfront/engine/GameRunner";
 import type { Game } from "@openfront/engine/game/Game";
 
 /**
@@ -9,28 +13,36 @@ import type { Game } from "@openfront/engine/game/Game";
  *
  * Raw GameUpdates are intentionally discarded: they are designed for the
  * omniscient client simulation and must not be broadcast to players.
- * Player-specific projections will be produced by ViewBuilder.
+ * Player-specific projections must be produced separately by ViewBuilder.
  */
 export class ServerGameRunner {
+  private runner!: GameRunner;
+  private failure: ErrorUpdate | null = null;
+
   private constructor(
-    private readonly runner: GameRunner,
-    private readonly readFailure: () => ErrorUpdate | null,
+    private readonly gameStart: GameStartInfo,
+    private readonly map: MapFiles,
   ) {}
+
+  private readonly onUpdate = (
+    update: GameUpdateViewData | ErrorUpdate,
+  ): void => {
+    if (!("updates" in update)) this.failure = update;
+  };
 
   static async create(
     gameStart: GameStartInfo,
     map: MapFiles,
   ): Promise<ServerGameRunner> {
-    let failure: ErrorUpdate | null = null;
-    const runner = await createGameRunner(
+    const host = new ServerGameRunner(gameStart, map);
+    host.runner = await createGameRunner(
       gameStart,
       undefined,
       map,
-      (update: GameUpdateViewData | ErrorUpdate) => {
-        if (!("updates" in update)) failure = update;
-      },
+      host.onUpdate,
     );
-    return new ServerGameRunner(runner, () => failure);
+    host.assertHealthy();
+    return host;
   }
 
   /** Queue a fully validated turn. Identity binding belongs to the host. */
@@ -64,10 +76,25 @@ export class ServerGameRunner {
     return this.runner.snapshot();
   }
 
+  /**
+   * Rebuild the engine from a previously captured valid snapshot. Call only
+   * while the game host is suspended and no tick is executing.
+   */
+  async restoreFromSnapshot(snapshot: Uint8Array): Promise<void> {
+    this.failure = null;
+    this.runner = await createGameRunnerFromSnapshot(
+      this.gameStart,
+      snapshot.slice(),
+      undefined,
+      this.map,
+      this.onUpdate,
+    );
+    this.assertHealthy();
+  }
+
   private assertHealthy(): void {
-    const failure = this.readFailure();
-    if (failure !== null) {
-      throw new Error(`authoritative simulation failed: ${failure.errMsg}`);
+    if (this.failure !== null) {
+      throw new Error(`authoritative simulation failed: ${this.failure.errMsg}`);
     }
   }
 }

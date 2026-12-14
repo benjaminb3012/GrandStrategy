@@ -9,3 +9,4 @@ export type { PlayerView, PlayerUnitView, UnitObservation } from "./ViewBuilder"
 export type { RecoveryState } from "./RecoveryManager";
 export { AuthoritativeGame } from "./AuthoritativeGame";
 export type { ServerRunnerPort } from "./AuthoritativeGame";
+export { loadServerMapFiles } from "./ServerMapLoader";

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AuthoritativeGame, type ServerRunnerPort } from "../packages/engine-server/src/AuthoritativeGame";
 import { IntentQueue } from "../packages/engine-server/src/IntentQueue";
 import { RecoveryManager } from "../packages/engine-server/src/RecoveryManager";
 import { SpectatorView } from "../packages/engine-server/src/SpectatorView";
@@ -48,5 +49,53 @@ describe("server authority primitives", () => {
     expect(await recovery.restore(() => { throw new Error("corrupt"); })).toBe(false);
     expect(recovery.state()).toBe("failed");
     expect(recovery.canAcceptIntents()).toBe(false);
+  });
+});
+
+describe("authoritative game coordinator", () => {
+  function fakeRunner(failFirstTick = false) {
+    let ticks = 0;
+    let pending = 0;
+    let shouldFail = failFirstTick;
+    const runner: ServerRunnerPort = {
+      addTurn: () => { pending++; },
+      pendingTurns: () => pending,
+      executeNextTick: () => {
+        if (pending === 0) return false;
+        pending--;
+        if (shouldFail) {
+          shouldFail = false;
+          ticks++;
+          return false;
+        }
+        ticks++;
+        return true;
+      },
+      snapshot: () => new Uint8Array([ticks]),
+      restoreFromSnapshot: async (snapshot) => { ticks = snapshot[0] ?? 0; pending = 0; },
+    };
+    return { runner, tick: () => ticks };
+  }
+
+  it("executes committed turns and checkpoints successful ticks", async () => {
+    const fake = fakeRunner();
+    const game = new AuthoritativeGame(fake.runner);
+    game.submitCommittedTurn({ turnNumber: 1, intents: [] });
+    expect(await game.executeNextTick()).toBe(true);
+    expect(fake.tick()).toBe(1);
+    expect(game.recoveryState()).toBe("ready");
+  });
+
+  it("restores the last checkpoint and retains a failed turn for retry", async () => {
+    const fake = fakeRunner(true);
+    const game = new AuthoritativeGame(fake.runner);
+    game.submitCommittedTurn({ turnNumber: 1, intents: [] });
+    await expect(game.executeNextTick()).rejects.toThrow(/restored/);
+    expect(fake.tick()).toBe(0);
+    expect(game.pendingTurns()).toBe(1);
+    expect(game.recoveryState()).toBe("ready");
+    expect(await game.executeNextTick()).toBe(true);
+    expect(fake.tick()).toBe(1);
+    expect(game.pendingTurns()).toBe(0);
   });
 });

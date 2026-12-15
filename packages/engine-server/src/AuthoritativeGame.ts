@@ -3,6 +3,7 @@ import type { GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
 import { IntentQueue } from "./IntentQueue";
 import { RecoveryManager } from "./RecoveryManager";
 import { ServerGameRunner } from "./ServerGameRunner";
+import type { PrivatePlayerView } from "./ServerVisibilityProjector";
 
 /** The minimal trusted runner surface needed by the game coordinator. */
 export interface ServerRunnerPort {
@@ -11,6 +12,8 @@ export interface ServerRunnerPort {
   executeNextTick(): boolean;
   snapshot(): Uint8Array;
   restoreFromSnapshot(snapshot: Uint8Array): Promise<void>;
+  buildPlayerViews(): PrivatePlayerView[];
+  forgetClient(clientID: import("@openfront/engine-api/Schemas").ClientID): void;
 }
 
 /**
@@ -86,6 +89,18 @@ export class AuthoritativeGame {
           : `simulation tick failed and restoration failed; game remains suspended: ${reason}`,
       );
     }
+  }
+
+  /** Read the latest private unit projection for each authenticated player. */
+  buildPlayerViews(): PrivatePlayerView[] {
+    if (this.recovery.state() !== "ready") {
+      throw new Error("cannot build player views while simulation is not ready");
+    }
+    return this.runner.buildPlayerViews();
+  }
+
+  forgetClient(clientID: import("@openfront/engine-api/Schemas").ClientID): void {
+    this.runner.forgetClient(clientID);
   }
 
   recoveryState(): ReturnType<RecoveryManager["state"]> {

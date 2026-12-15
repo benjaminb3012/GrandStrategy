@@ -1,6 +1,6 @@
+import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import type { Turn } from "@openfront/engine-api/Schemas";
 import type { AuthoritativeGame } from "@openfront/engine-server";
 import { createGameWireContext } from "@openfront/shared/ZbinWire";
@@ -57,9 +57,7 @@ describe("GameServer server-simulation shadow", () => {
     vi.useRealTimers();
   });
 
-  it(
-    "keeps authenticated committed turns ordered while the server engine initializes",
-    async () => {
+  it("keeps authenticated committed turns ordered while the server engine initializes", async () => {
     let resolveSimulation!: (simulation: AuthoritativeGame) => void;
     const ready = new Promise<AuthoritativeGame>((resolve) => {
       resolveSimulation = resolve;
@@ -116,9 +114,7 @@ describe("GameServer server-simulation shadow", () => {
     expect(simulation.executeNextTick).toHaveBeenCalledTimes(2);
   });
 
-  it(
-    "sends each shadow visibility view only to its matching active player",
-    async () => {
+  it("sends each shadow visibility view only to its matching active player", async () => {
     const playerA = makeClient({ clientID: cid("viewa") });
     const playerB = makeClient({ clientID: cid("viewb") });
     const spectator = makeClient({
@@ -253,9 +249,7 @@ describe("GameServer server-simulation shadow", () => {
     expect(simulation.buildPlayerViews).toHaveBeenCalled();
   });
 
-  it(
-    "does not initialize a shadow engine unless the rollout mode is enabled",
-    () => {
+  it("does not initialize a shadow engine unless the rollout mode is enabled", () => {
     const createAuthoritativeGame = vi.fn(async () => simulationDouble());
     const game = makeGame({
       deps: { createAuthoritativeGame },

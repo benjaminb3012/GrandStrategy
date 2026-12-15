@@ -22,9 +22,7 @@ function copyUnitUpdate(update: UnitUpdate): UnitUpdate {
   return {
     ...update,
     missileTimerQueue: [...update.missileTimerQueue],
-    warshipState: update.warshipState
-      ? { ...update.warshipState }
-      : undefined,
+    warshipState: update.warshipState ? { ...update.warshipState } : undefined,
     transportShipState: update.transportShipState
       ? { ...update.transportShipState }
       : undefined,

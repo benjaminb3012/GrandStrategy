@@ -1,5 +1,8 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
-import { GameUpdateType, type UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
+import {
+  GameUpdateType,
+  type UnitUpdate,
+} from "@openfront/engine-api/game/GameUpdates";
 import type { ClientID } from "@openfront/engine-api/Schemas";
 import { ServerVisibilityProjector } from "@openfront/engine-server";
 import type { Game, Player, Unit } from "@openfront/engine/game/Game";
@@ -52,7 +55,9 @@ function makePlayer(
 }
 
 describe("server visibility projection", () => {
-  it("reveals enemies on owned tiles and preserves only their last known position after they leave", () => {
+  it(
+    "reveals enemies on owned tiles and preserves only their last known position after they leave",
+    () => {
     const ownedTiles = new Set([10]);
     const viewer = makePlayer("viewer", 1, ownedTiles);
     const enemy = makePlayer("enemy", 2, new Set());
@@ -78,7 +83,10 @@ describe("server visibility projection", () => {
     const firstProjection = playerProjection();
     const first = firstProjection.view;
     expect(first.units.map((unit) => unit.unitId)).toEqual([11, 22]);
-    expect(firstProjection.unitUpdates.map((unit) => unit.id)).toEqual([11, 22]);
+    expect(firstProjection.unitUpdates.map((unit) => unit.id)).toEqual([
+      11,
+      22,
+    ]);
     expect(first.units.find((unit) => unit.unitId === 22)).toMatchObject({
       tile: 10,
       lastSeenTick: 1,

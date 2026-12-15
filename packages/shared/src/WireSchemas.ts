@@ -746,6 +746,18 @@ export const ServerPlayerViewMessageSchema = z.object({
   ),
   removedUnitIds: zb.uint().array(),
   unitUpdates: ServerUnitUpdateSchema.array(),
+  // Private fog-of-war state. visibleTiles is the complete current set;
+  // exploredTiles and tileStateUpdates are deltas except on fogSnapshot.
+  visibleTiles: zb.uint().array(),
+  exploredTiles: zb.uint().array(),
+  tileStateUpdates: z.array(
+    z.object({
+      tile: zb.uint(),
+      state: zb.uint(),
+      terrainByte: zb.uint(),
+    }),
+  ),
+  fogSnapshot: z.boolean(),
 });
 
 export const ServerMessageSchema = zb.compile(

@@ -51,6 +51,8 @@ jobs:
           src/server/Worker.ts
           tests/ServerAuthorityPrimitives.test.ts
           tests/ServerAuthorityVisibility.test.ts
+      - name: Reformat account files with the locked formatter
+        run: npx oxfmt --write src/server/FlockosAuth.ts tests/client/AccountModal.rendering.test.ts
       - name: Verify formatting
         run: npm run format:check
       - name: Commit generated lockfile and formatting

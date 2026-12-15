@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises";
 import {
   CustomGameMap,
   GameMapSize,
   GameMapType,
 } from "@openfront/engine-api/game/GameTypes";
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadServerMapFiles } from "@openfront/engine-server";
+import { readFile } from "node:fs/promises";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 async function franceManifest(): Promise<unknown> {
   const raw = await readFile(

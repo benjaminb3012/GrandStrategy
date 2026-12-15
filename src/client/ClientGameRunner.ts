@@ -1197,6 +1197,7 @@ export class ClientGameRunner {
   private eventUnsubscribers: Array<() => void> = [];
 
   private lastTickReceiveTime: number = 0;
+  private lastServerPlayerViewTick: number | null = null;
   private currentTickDelay: number | undefined = undefined;
   private healthTimer: ReturnType<typeof setInterval> | null = null;
   private healthPaused = false;
@@ -1413,6 +1414,16 @@ export class ClientGameRunner {
           this.worker.sendTurn(turn);
           this.turnsSeen++;
         }
+      }
+      if (message.type === "player_view") {
+        if (this.lastServerPlayerViewTick === null) {
+          console.info("server visibility projection received", {
+            tick: message.tick,
+            visibleUnits: message.units.length,
+            removedUnits: message.removedUnitIds.length,
+          });
+        }
+        this.lastServerPlayerViewTick = message.tick;
       }
       if (message.type === "desync") {
         if (this.lobby.gameStartInfo === undefined) {

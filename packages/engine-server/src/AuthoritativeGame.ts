@@ -12,7 +12,7 @@ export interface ServerRunnerPort {
   executeNextTick(): boolean;
   snapshot(): Uint8Array;
   restoreFromSnapshot(snapshot: Uint8Array): Promise<void>;
-  buildPlayerViews(): PrivatePlayerView[];
+  buildPlayerViews(fullSnapshotClientID?: import("@openfront/engine-api/Schemas").ClientID): PrivatePlayerView[];
   forgetClient(
     clientID: import("@openfront/engine-api/Schemas").ClientID,
   ): void;

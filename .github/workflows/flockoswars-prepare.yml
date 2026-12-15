@@ -25,6 +25,8 @@ jobs:
         run: npm install --global npm@12.1.0
       - name: Generate the PostgreSQL lock entries
         run: npm install --package-lock-only --ignore-scripts --save-exact pg@8.23.1
+      - name: Install locked workspace dependencies
+        run: npm ci --ignore-scripts
       - name: Format changed source and test files
         run: >-
           npx oxfmt --write

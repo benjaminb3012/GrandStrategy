@@ -500,31 +500,17 @@ describe("AccountModal — rendering", () => {
     expect(text).not.toContain("main.login_steam");
   });
 
-  // Pins main.login_steam POSITIVELY. The desktop-shell test above asserts its
-  // absence against a translation-key literal, which decays into a no-op if
-  // the key is ever renamed; this one breaks loudly instead.
-  it("offers Sign in with Steam on the logged-out web login screen", async () => {
+  it("shows FlockosWars account choices when signed out", async () => {
     (modal as unknown as { userMeResponse: unknown }).userMeResponse = null;
     (modal as unknown as { isLoadingUser: boolean }).isLoadingUser = false;
     modal.requestUpdate();
     await modal.updateComplete;
 
     const text = modal.textContent ?? "";
-    expect(text).toContain("main.login_steam");
-    expect(text).toContain("main.login_discord");
-  });
-
-  // Web sign-in never creates an account, so this is an ordinary outcome and
-  // the message has to name the two routes that do work.
-  it("explains that no account uses this Steam account yet", async () => {
-    (modal as unknown as { userMeResponse: unknown }).userMeResponse = null;
-    (modal as unknown as { isLoadingUser: boolean }).isLoadingUser = false;
-    (modal as unknown as { loginError: string }).loginError = "no_account";
-    modal.requestUpdate();
-    await modal.updateComplete;
-
-    const text = modal.textContent ?? "";
-    expect(text).toContain("account_modal.login_no_account");
-    expect(text).not.toContain("account_modal.login_email_exists");
+    expect(text).toContain("FLOCKOS");
+    expect(text).toContain("Se connecter");
+    expect(text).toContain("Créer un compte");
+    expect(text).not.toContain("main.login_steam");
+    expect(text).not.toContain("account_modal.login_no_account");
   });
 });

@@ -746,10 +746,9 @@ export const ServerPlayerViewMessageSchema = z.object({
   ),
   removedUnitIds: zb.uint().array(),
   unitUpdates: ServerUnitUpdateSchema.array(),
-  // Private fog-of-war state. visibleTiles is the complete current set;
-  // exploredTiles and tileStateUpdates are deltas except on fogSnapshot.
-  // visibleTiles is the newly visible set (full on fogSnapshot); hiddenTiles
-  // is the set that just left vision.
+  // Private fog-of-war deltas: visibleTiles contains newly visible cells
+  // (the full set on snapshots), hiddenTiles leaves vision, and exploredTiles
+  // plus tileStateUpdates contain new observations (complete on snapshots).
   visibleTiles: zb.uint().array(),
   hiddenTiles: zb.uint().array(),
   exploredTiles: zb.uint().array(),

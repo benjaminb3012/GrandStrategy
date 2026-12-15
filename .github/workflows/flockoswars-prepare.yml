@@ -1,0 +1,64 @@
+name: Prepare FlockosWars branch
+
+on:
+  push:
+    branches:
+      - fix/flockoswars-ci-build
+    paths:
+      - package.json
+      - .github/workflows/flockoswars-prepare.yml
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/flockoswars-ci-build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+      - name: Install npm 12
+        run: npm install --global npm@12.1.0
+      - name: Generate the PostgreSQL lock entries
+        run: npm install --package-lock-only --ignore-scripts --save-exact pg@8.23.1
+      - name: Format changed source and test files
+        run: >-
+          npx oxfmt --write
+          index.html
+          packages/engine-server/src/AuthoritativeGame.ts
+          packages/engine-server/src/ServerGameRunner.ts
+          packages/engine-server/src/SpectatorView.ts
+          packages/engine-server/src/index.ts
+          packages/engine-server/tsconfig.json
+          src/client/AccountModal.ts
+          src/client/CountrySelection.ts
+          src/client/NavAccountButton.ts
+          src/client/UsernameInput.ts
+          src/client/components/NavAccountMenu.ts
+          src/client/components/PlayPage.ts
+          src/client/hud/layers/PlayerPanel.ts
+          src/client/hud/layers/WinModal.ts
+          src/client/styles.css
+          src/server/FlockosAuth.ts
+          src/server/FlockosWarsAuth.ts
+          src/server/Master.ts
+          src/server/Worker.ts
+          tests/ServerAuthorityPrimitives.test.ts
+          tests/ServerAuthorityVisibility.test.ts
+      - name: Verify formatting
+        run: npm run format:check
+      - name: Commit generated lockfile and formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No generated changes."
+            exit 0
+          fi
+          git commit -m "chore: generate pg lockfile and format FlockosWars changes"
+          git push origin fix/flockoswars-ci-build

@@ -1,4 +1,6 @@
-import { AuthoritativeHashMonitor } from "../../src/server/AuthoritativeHashMonitor";
+import {
+  AuthoritativeHashMonitor,
+} from "../../src/server/AuthoritativeHashMonitor";
 import { cid } from "../util/GameServerHarness";
 
 describe("AuthoritativeHashMonitor", () => {
@@ -94,7 +96,9 @@ describe("AuthoritativeHashMonitor", () => {
     expect(monitor.recordServerHash(-1, 1, [])).toEqual([]);
     expect(monitor.recordServerHash(1.5, 1, [])).toEqual([]);
     expect(monitor.recordServerHash(10, Number.NaN, [])).toEqual([]);
-    expect(monitor.recordClientHash(clientID, 10, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(
+      monitor.recordClientHash(clientID, 10, Number.POSITIVE_INFINITY),
+    ).toBeNull();
   });
 
   it("can clear the diagnostic history", () => {

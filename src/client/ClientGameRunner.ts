@@ -22,7 +22,6 @@ import {
   type EventConstructor,
   type GameEvent,
 } from "@openfront/shared/EventBus";
-import { GameType } from "@openfront/engine-api/game/GameTypes";
 import { GameMapLoader } from "@openfront/shared/GameMapLoader";
 import { replacer } from "@openfront/shared/SharedUtil";
 import {

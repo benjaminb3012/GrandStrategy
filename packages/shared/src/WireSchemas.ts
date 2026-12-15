@@ -714,7 +714,7 @@ const ServerUnitUpdateSchema = z.object({
   markedForDeletion: z.union([zb.uint(), z.literal(false)]),
   targetUnitId: zb.uint().optional(),
   targetTile: zb.uint().optional(),
-  health: z.number().optional(),
+  health: zb.float().optional(),
   underConstruction: z.boolean().optional(),
   missileTimerQueue: zb.uint().array(),
   level: zb.uint(),
@@ -724,7 +724,7 @@ const ServerUnitUpdateSchema = z.object({
   samUpgrade: z
     .object({
       upgradeStartTick: zb.uint().optional(),
-      startRange: z.number(),
+      startRange: zb.float(),
       targetLevel: zb.uint(),
       duration: zb.uint(),
     })

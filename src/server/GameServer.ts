@@ -1801,6 +1801,7 @@ export class GameServer {
           unitUpdates: projection.unitUpdates,
           removedUnitIds: projection.removedUnitIds,
           visibleTiles: projection.visibleTiles,
+          hiddenTiles: projection.hiddenTiles,
           exploredTiles: projection.exploredTiles,
           tileStateUpdates: projection.tileStateUpdates,
           fogSnapshot: projection.fogSnapshot,

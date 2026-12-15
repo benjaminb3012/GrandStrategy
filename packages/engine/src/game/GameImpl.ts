@@ -956,6 +956,10 @@ export class GameImpl implements Game {
 
   applySingleplayerConfig(difficulty?: Difficulty): void {
     this.config().setGameType(GameType.Singleplayer);
+    // Solo-vs-bots starts the human player with the agreed 25,000 gold.
+    for (const player of this.players()) {
+      if (player.type() === PlayerType.Human) player.setGold(25_000n);
+    }
     if (difficulty !== undefined) {
       this.config().setDifficulty(difficulty);
     }

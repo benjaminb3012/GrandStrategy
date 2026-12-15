@@ -42,11 +42,11 @@ import { extractAttackRings } from "../render/frame/derive/AttackRings";
 import { extractNukeTelegraphs } from "../render/frame/derive/NukeTelegraphs";
 import { computePlayerStatus } from "../render/frame/derive/PlayerStatus";
 import { buildRelationMatrix } from "../render/frame/derive/RelationMatrix";
-import { FALLOUT_BIT, OWNER_MASK } from "../render/gl/utils/TileCodec";
 import { RailroadCache } from "../render/frame/RailroadCache";
 import type { SpiralParams } from "../render/frame/SpiralTrails";
 import { SpiralTrails } from "../render/frame/SpiralTrails";
 import { TrailManager } from "../render/frame/TrailManager";
+import { FALLOUT_BIT, OWNER_MASK } from "../render/gl/utils/TileCodec";
 import type { FrameData, NameEntry } from "../render/types";
 import { STRUCTURE_TYPES, TRAIL_TYPES } from "../render/types";
 import { UserSettings } from "../UserSettings";
@@ -281,10 +281,7 @@ export class GameView implements GameLike {
         message.fogSnapshot && message.tick !== this.lastFogSnapshotTick;
       if (this._fogOfWar === null || isNewFogTick || isNewSnapshot) {
         if (this._fogOfWar === null) {
-          this._fogOfWar = new FogOfWarState(
-            this.width(),
-            this.height(),
-          );
+          this._fogOfWar = new FogOfWarState(this.width(), this.height());
           // Replace the renderer's long-lived state buffer. Hidden local
           // worker tile updates will continue mutating _map, not this buffer.
           const frame = this._frame as {

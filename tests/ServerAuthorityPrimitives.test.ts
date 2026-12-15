@@ -90,6 +90,8 @@ describe("authoritative game coordinator", () => {
         ticks = snapshot[0] ?? 0;
         pending = 0;
       },
+      buildPlayerViews: () => [],
+      forgetClient: () => undefined,
     };
     return { runner, tick: () => ticks };
   }

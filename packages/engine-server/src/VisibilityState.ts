@@ -1,5 +1,3 @@
-import type { ClientID } from "@openfront/engine-api/Schemas";
-
 export interface KnownContact {
   unitId: number;
   ownerSmallId: number;

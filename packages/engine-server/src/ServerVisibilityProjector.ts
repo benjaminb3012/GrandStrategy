@@ -103,6 +103,10 @@ export class ServerVisibilityProjector {
     game: Game,
     options: { onlyClientID?: ClientID; fullSnapshotClientID?: ClientID } = {},
   ): PrivatePlayerView[] {
+    // Spawn selection needs the full map to remain usable. Start fog only
+    // after the authoritative engine has ended its spawn phase.
+    if (game.inSpawnPhase()) return [];
+
     const tick = game.ticks();
     const map = game.map();
     const liveUnits = game

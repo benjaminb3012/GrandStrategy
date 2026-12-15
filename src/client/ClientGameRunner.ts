@@ -931,7 +931,8 @@ async function createClientGame(
     !lobbyConfig.spectator &&
     !config.isIntentionalSpectator() &&
     (lobbyConfig.gameStartInfo.config.gameType === GameType.Public ||
-      lobbyConfig.gameStartInfo.config.gameType === GameType.Private);
+      lobbyConfig.gameStartInfo.config.gameType === GameType.Private ||
+      lobbyConfig.gameStartInfo.config.gameType === GameType.Singleplayer);
   const gameView = new GameView(
     worker,
     config,
@@ -944,6 +945,7 @@ async function createClientGame(
     lobbyConfig.snapshot !== undefined,
     scenarioSnapshot !== undefined,
     fogEligible,
+    lobbyConfig.gameStartInfo.config.gameType === GameType.Singleplayer,
   );
 
   // Transparent fullscreen overlay used purely as the pointer-event /

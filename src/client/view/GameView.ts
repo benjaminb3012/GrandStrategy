@@ -269,12 +269,19 @@ export class GameView implements GameLike {
     }
 
     const contacts = new Map(message.units.map((unit) => [unit.unitId, unit]));
+    const updates = new Map(message.unitUpdates.map((unit) => [unit.id, unit]));
     const removed = new Set(message.removedUnitIds);
+    const serverTickIsCurrent = message.tick === this.lastUpdate.tick;
     let changed = false;
 
     for (const [unitId, unit] of this._units) {
       const contact = contacts.get(unitId);
-      if (contact === undefined || removed.has(unitId)) {
+      const serverUpdate = updates.get(unitId);
+      if (
+        contact === undefined ||
+        removed.has(unitId) ||
+        serverUpdate === undefined
+      ) {
         this.unitGrid.removeUnit(unit);
         this.motion.unitRemoved(unitId);
         this._units.delete(unitId);
@@ -290,79 +297,69 @@ export class GameView implements GameLike {
       const ownUnit =
         this._myPlayer !== null &&
         contact.ownerSmallId === this._myPlayer.smallID();
-      const serverTickIsCurrent = message.tick === this.lastUpdate.tick;
+
+      // Own units stay responsive to local input while a server frame is in
+      // flight. Enemy units are never allowed to advance beyond their latest
+      // server-confirmed observation.
+      if (ownUnit && !serverTickIsCurrent) continue;
+
       const mustFreezeEnemy =
         !ownUnit && (!contact.isCurrent || !serverTickIsCurrent);
+      const desired: UnitUpdate = mustFreezeEnemy
+        ? {
+            ...serverUpdate,
+            pos: contact.tile,
+            lastPos: contact.tile,
+            targetTile: undefined,
+            targetUnitId: undefined,
+            missileTimerQueue: [...serverUpdate.missileTimerQueue],
+            nukeState: serverUpdate.nukeState
+              ? {
+                  targetedBySam: serverUpdate.nukeState.targetedBySam,
+                  waitTicks: serverUpdate.nukeState.waitTicks,
+                }
+              : undefined,
+            warshipState: serverUpdate.warshipState
+              ? {
+                  ...serverUpdate.warshipState,
+                  patrolTile: undefined,
+                  retreatPort: undefined,
+                  isInCombat: false,
+                }
+              : undefined,
+          }
+        : serverUpdate;
 
-      if (
-        !ownUnit &&
-        contact.lastSeenTick > (this.lastVisibleUnitTicks.get(unitId) ?? -1)
-      ) {
-        const lastSeen = unit.snapshotUpdate();
-        // Store the tile the server actually confirmed, not a possibly newer
-        // position produced by the omniscient local simulation.
-        lastSeen.pos = contact.tile;
-        lastSeen.lastPos = contact.tile;
-        this.lastVisibleUnitUpdates.set(unitId, lastSeen);
-        this.lastVisibleUnitTicks.set(unitId, contact.lastSeenTick);
-      }
-
-      if (mustFreezeEnemy) {
-        const lastSeen = this.lastVisibleUnitUpdates.get(unitId);
-        if (lastSeen === undefined) {
-          // A stale contact without a local last-seen snapshot is not safe to
-          // display. The client may have joined after the original detection.
-          this.unitGrid.removeUnit(unit);
-          this.motion.unitRemoved(unitId);
-          this._units.delete(unitId);
-          this._unitStates.delete(unitId);
-          this.lastVisibleUnitTicks.delete(unitId);
-          this.toDelete.delete(unitId);
-          if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
-          changed = true;
-          continue;
-        }
-
-        this.unitGrid.removeUnit(unit);
-        this.motion.unitRemoved(unitId);
-        unit.update({
-          ...lastSeen,
+      if (!ownUnit) {
+        this.lastVisibleUnitUpdates.set(unitId, {
+          ...serverUpdate,
+          missileTimerQueue: [...serverUpdate.missileTimerQueue],
           pos: contact.tile,
           lastPos: contact.tile,
         });
+        this.lastVisibleUnitTicks.set(unitId, contact.lastSeenTick);
+      }
+
+      const tileChanged = unit.tile() !== desired.pos;
+      const ownerChanged = unit.state.ownerID !== desired.ownerID;
+      const activeChanged = unit.isActive() !== desired.isActive;
+      const needsReindex = tileChanged || ownerChanged || activeChanged;
+
+      if (needsReindex) this.unitGrid.removeUnit(unit);
+      // Enemy movement plans are deliberately not trusted from the local
+      // worker. The server update supplies the last known tile and step.
+      if (!ownUnit) this.motion.unitRemoved(unitId);
+      unit.update(desired);
+      if (mustFreezeEnemy) {
         unit.state.pos = contact.tile;
         unit.state.lastPos = contact.tile;
         unit.lastPos.length = 0;
         unit.lastPos.push(contact.tile);
-        if (unit.isActive()) this.unitGrid.addUnit(unit);
-        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
-        changed = true;
-        continue;
       }
-
-      // While the view and local engine are on the same tick, use the live
-      // simulation state for currently detected enemies. Own units always
-      // remain live and are never frozen by the reconnaissance stream.
-      if (!ownUnit && unit.tile() !== contact.tile) {
-        const current = unit.snapshotUpdate();
-        this.unitGrid.removeUnit(unit);
-        this.motion.unitRemoved(unitId);
-        unit.update({
-          ...current,
-          pos: contact.tile,
-          lastPos: contact.tile,
-        });
-        unit.lastPos.length = 0;
-        unit.lastPos.push(contact.tile);
-        if (unit.isActive()) this.unitGrid.addUnit(unit);
+      if (needsReindex && unit.isActive()) this.unitGrid.addUnit(unit);
+      if (tileChanged || ownerChanged) {
         if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
         changed = true;
-        const trusted = unit.snapshotUpdate();
-        trusted.pos = contact.tile;
-        trusted.lastPos = contact.tile;
-        this.lastVisibleUnitUpdates.set(unitId, trusted);
-      } else if (!ownUnit && contact.isCurrent) {
-        this.lastVisibleUnitUpdates.set(unitId, unit.snapshotUpdate());
       }
     }
 

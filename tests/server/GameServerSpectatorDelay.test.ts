@@ -8,7 +8,10 @@ import {
   startGame,
 } from "../util/GameServerHarness";
 
-function turnNumbers(client: ReturnType<typeof makeClient>, ctx: ReturnType<typeof createGameWireContext>) {
+function turnNumbers(
+  client: ReturnType<typeof makeClient>,
+  ctx: ReturnType<typeof createGameWireContext>,
+) {
   return mockWsOf(client)
     .sent(ctx)
     .flatMap((message) =>
@@ -73,9 +76,9 @@ describe("GameServer delayed spectator stream", () => {
       .find((message) => message.type === "start");
 
     expect(start?.type).toBe("start");
-    expect(start?.type === "start" ? start.turns.map((turn) => turn.turnNumber) : []).toEqual([
-      0,
-    ]);
+    expect(
+      start?.type === "start" ? start.turns.map((turn) => turn.turnNumber) : [],
+    ).toEqual([0]);
 
     await vi.advanceTimersByTimeAsync(100);
     expect(turnNumbers(spectator, ctx)).toEqual([1]);

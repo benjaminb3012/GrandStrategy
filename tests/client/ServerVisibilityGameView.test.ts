@@ -1,9 +1,12 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
-import { GameUpdateType, type UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
+import {
+  GameUpdateType,
+  type UnitUpdate,
+} from "@openfront/engine-api/game/GameUpdates";
 import type { ServerPlayerViewMessage } from "@openfront/shared/WireSchemas";
-import type { UnitView } from "../../src/client/view/UnitView";
-import { GameView } from "../../src/client/view/GameView";
 import { describe, expect, it, vi } from "vitest";
+import { GameView } from "../../src/client/view/GameView";
+import type { UnitView } from "../../src/client/view/UnitView";
 
 function makeUnit(id: number, ownerID: number, tile: number): UnitView {
   const state = {
@@ -72,9 +75,7 @@ function makeUnit(id: number, ownerID: number, tile: number): UnitView {
 
 function makeGameView(units: UnitView[], known: Map<number, UnitUpdate>) {
   const unitMap = new Map(units.map((unit) => [unit.id(), unit]));
-  const unitStates = new Map(
-    units.map((unit) => [unit.id(), unit.state]),
-  );
+  const unitStates = new Map(units.map((unit) => [unit.id(), unit.state]));
   const gameView = Object.create(GameView.prototype) as GameView;
   const unitGrid = {
     addUnit: vi.fn(),

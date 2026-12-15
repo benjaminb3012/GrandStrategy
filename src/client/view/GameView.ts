@@ -35,6 +35,7 @@ import { TerrainMapData } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "@openfront/engine-lib/game/TerraNulliusImpl";
 import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
+import type { ServerPlayerViewMessage } from "@openfront/shared/WireSchemas";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
 import { extractAttackRings } from "../render/frame/derive/AttackRings";
@@ -84,6 +85,8 @@ export class GameView implements GameLike {
     import("../render/types").PlayerState
   >();
   private _unitStates = new Map<number, import("../render/types").UnitState>();
+  /** Last server-confirmed state for each currently visible contact. */
+  private lastVisibleUnitUpdates = new Map<number, UnitUpdate>();
   /** smallID → team, for the renderer's relation matrix (team games). */
   private _teams = new Map<number, string>();
   private _teamClanTags: Map<Team, string | null> | null = null;
@@ -251,6 +254,101 @@ export class GameView implements GameLike {
 
   public isCatchingUp(): boolean {
     return (this.lastUpdate?.pendingTurns ?? 0) > 1;
+  }
+
+  /**
+   * Apply the private server visibility projection to the rendered view.
+   *
+   * This is a presentation filter only while the local deterministic worker
+   * remains enabled; it does not remove omniscient data from that worker.
+   */
+  public applyServerPlayerView(message: ServerPlayerViewMessage): boolean {
+    if (this.lastUpdate === null || message.tick !== this.lastUpdate.tick) {
+      return false;
+    }
+
+    const contacts = new Map(message.units.map((unit) => [unit.unitId, unit]));
+    const removed = new Set(message.removedUnitIds);
+    let changed = false;
+
+    for (const [unitId, unit] of this._units) {
+      const contact = contacts.get(unitId);
+      if (contact === undefined || removed.has(unitId)) {
+        this.unitGrid.removeUnit(unit);
+        this.motion.unitRemoved(unitId);
+        this._units.delete(unitId);
+        this._unitStates.delete(unitId);
+        this.lastVisibleUnitUpdates.delete(unitId);
+        this.toDelete.delete(unitId);
+        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
+        changed = true;
+        continue;
+      }
+
+      if (!contact.isCurrent) {
+        const lastSeen = this.lastVisibleUnitUpdates.get(unitId);
+        if (lastSeen === undefined) {
+          // A stale contact without a client-side last-seen snapshot is not
+          // safe to display. The client may have joined after detection.
+          this.unitGrid.removeUnit(unit);
+          this.motion.unitRemoved(unitId);
+          this._units.delete(unitId);
+          this._unitStates.delete(unitId);
+          this.toDelete.delete(unitId);
+          if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
+          changed = true;
+          continue;
+        }
+
+        this.unitGrid.removeUnit(unit);
+        this.motion.unitRemoved(unitId);
+        unit.update({
+          ...lastSeen,
+          pos: contact.tile,
+          lastPos: contact.tile,
+        });
+        unit.state.pos = contact.tile;
+        unit.state.lastPos = contact.tile;
+        unit.lastPos.length = 0;
+        unit.lastPos.push(contact.tile);
+        if (unit.isActive()) this.unitGrid.addUnit(unit);
+        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
+        changed = true;
+        continue;
+      }
+
+      // Keep a last-seen snapshot only for units the server confirms are
+      // currently detected. Motion can be reconciled to the trusted tile when
+      // local and server ticks drift slightly.
+      if (unit.tile() !== contact.tile) {
+        const current = unit.snapshotUpdate();
+        this.unitGrid.removeUnit(unit);
+        this.motion.unitRemoved(unitId);
+        unit.update({
+          ...current,
+          pos: contact.tile,
+          lastPos: contact.tile,
+        });
+        unit.lastPos.length = 0;
+        unit.lastPos.push(contact.tile);
+        if (unit.isActive()) this.unitGrid.addUnit(unit);
+        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
+        changed = true;
+      }
+      this.lastVisibleUnitUpdates.set(unitId, unit.snapshotUpdate());
+    }
+
+    for (const unitId of removed) {
+      this.lastVisibleUnitUpdates.delete(unitId);
+    }
+    if (changed) {
+      this._unitsByOwnerStale = true;
+      const frame = this._frame as {
+        -readonly [K in keyof FrameData]: FrameData[K];
+      };
+      frame.structuresDirty = this._structuresDirty;
+    }
+    return true;
   }
 
   public update(gu: GameUpdateViewData) {

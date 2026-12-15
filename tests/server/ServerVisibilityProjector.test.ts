@@ -6,37 +6,37 @@ import type { Game, Player, Unit } from "@openfront/engine/game/Game";
 import { describe, expect, it } from "vitest";
 
 function makeUnit(id: number, owner: Player, tile: number): Unit {
+  const update: UnitUpdate = {
+    type: GameUpdateType.Unit,
+    unitType: UnitType.TransportShip,
+    troops: 30,
+    id,
+    ownerID: owner.smallID(),
+    pos: tile,
+    lastPos: tile,
+    isActive: true,
+    reachedTarget: false,
+    targetable: true,
+    markedForDeletion: false,
+    targetTile: tile + 1,
+    targetUnitId: id + 100,
+    missileTimerQueue: [2, 4],
+    nukeState: {
+      trajectory: [tile, tile + 1, tile + 2],
+      targetedBySam: false,
+      waitTicks: 1,
+    },
+    level: 1,
+    hasTrainStation: false,
+  };
   return {
     id: () => id,
     owner: () => owner,
     type: () => UnitType.TransportShip,
     tile: () => tile,
     isMarkedForDeletion: () => false,
-    toUpdate: () =>
-      ({
-        type: GameUpdateType.Unit,
-        unitType: UnitType.TransportShip,
-        troops: 30,
-        id,
-        ownerID: owner.smallID(),
-        pos: tile,
-        lastPos: tile,
-        isActive: true,
-        reachedTarget: false,
-        targetable: true,
-        markedForDeletion: false,
-        targetTile: tile + 1,
-        targetUnitId: id + 100,
-        missileTimerQueue: [2, 4],
-        nukeState: {
-          trajectory: [tile, tile + 1, tile + 2],
-          targetedBySam: false,
-          waitTicks: 1,
-        },
-        level: 1,
-        hasTrainStation: false,
-      }) satisfies UnitUpdate,
-  } as unknown as Unit);
+    toUpdate: () => update,
+  } as unknown as Unit;
 }
 
 function makePlayer(

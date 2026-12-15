@@ -42,6 +42,7 @@ import { extractAttackRings } from "../render/frame/derive/AttackRings";
 import { extractNukeTelegraphs } from "../render/frame/derive/NukeTelegraphs";
 import { computePlayerStatus } from "../render/frame/derive/PlayerStatus";
 import { buildRelationMatrix } from "../render/frame/derive/RelationMatrix";
+import { FALLOUT_BIT, OWNER_MASK } from "../render/gl/utils/TileCodec";
 import { RailroadCache } from "../render/frame/RailroadCache";
 import type { SpiralParams } from "../render/frame/SpiralTrails";
 import { SpiralTrails } from "../render/frame/SpiralTrails";
@@ -1242,7 +1243,7 @@ export class GameView implements GameLike {
     return this._map.magnitude(ref);
   }
   terrainByte(ref: TileRef): number {
-    return this._map.terrainByte(ref);
+    return this.renderTerrainByte(ref);
   }
   setWater(ref: TileRef): void {
     this._map.setWater(ref);
@@ -1263,16 +1264,16 @@ export class GameView implements GameLike {
     this._map.setTerrainByte(ref, value);
   }
   ownerID(ref: TileRef): number {
-    return this._map.ownerID(ref);
+    return this.tileState(ref) & OWNER_MASK;
   }
   hasOwner(ref: TileRef): boolean {
-    return this._map.hasOwner(ref);
+    return this.ownerID(ref) !== 0;
   }
   setOwnerID(ref: TileRef, playerId: number): void {
     return this._map.setOwnerID(ref, playerId);
   }
   hasFallout(ref: TileRef): boolean {
-    return this._map.hasFallout(ref);
+    return Boolean(this.tileState(ref) & FALLOUT_BIT);
   }
   setFallout(ref: TileRef, value: boolean): void {
     return this._map.setFallout(ref, value);
@@ -1347,10 +1348,10 @@ export class GameView implements GameLike {
     return this._map.bfs(tile, filter);
   }
   tileState(tile: TileRef): number {
-    return this._map.tileState(tile);
+    return this._fogOfWar?.tileState[tile] ?? this._map.tileState(tile);
   }
   tileStateBuffer(): Uint16Array {
-    return this._map.tileStateBuffer();
+    return this._fogOfWar?.tileState ?? this._map.tileStateBuffer();
   }
   updateTile(tile: TileRef, state: number): boolean {
     return this._map.updateTile(tile, state);

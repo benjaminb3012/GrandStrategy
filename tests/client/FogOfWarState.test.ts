@@ -145,9 +145,7 @@ describe("FogOfWarState", () => {
     expect(fog.visibility[5]).toBe(FogVisibility.Visible);
     expect(first.changedTiles).toEqual([4, 5]);
 
-    fog.applyLocalObservation([6], [
-      { tile: 6, state: 66, terrainByte: 6 },
-    ]);
+    fog.applyLocalObservation([6], [{ tile: 6, state: 66, terrainByte: 6 }]);
     expect(fog.visibility[4]).toBe(FogVisibility.Explored);
     expect(fog.visibility[5]).toBe(FogVisibility.Explored);
     expect(fog.visibility[6]).toBe(FogVisibility.Visible);

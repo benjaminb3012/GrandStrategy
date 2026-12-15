@@ -6,7 +6,9 @@ import {
   createTexture2D,
 } from "../utils/GlUtils";
 
-/** Draws opaque unexplored fog and translucent explored fog above all map FX. */
+/**
+ * Draws opaque unexplored fog and translucent explored fog above all map FX.
+ */
 export class FogPass {
   private readonly program: WebGLProgram;
   private readonly texture: WebGLTexture;

@@ -112,6 +112,7 @@ function makeRunner(overrides: {
     inSpawnPhase: () => overrides.inSpawnPhase ?? false,
     myPlayer: () => null,
     isValidCoord: () => true,
+    canSeeTile: () => true,
     ref: () => TILE,
     isLand: () => true,
     hasOwner: () => overrides.hasOwner ?? false,

@@ -294,7 +294,10 @@ export class GameView implements GameLike {
       const mustFreezeEnemy =
         !ownUnit && (!contact.isCurrent || !serverTickIsCurrent);
 
-      if (!ownUnit && contact.lastSeenTick > (this.lastVisibleUnitTicks.get(unitId) ?? -1)) {
+      if (
+        !ownUnit &&
+        contact.lastSeenTick > (this.lastVisibleUnitTicks.get(unitId) ?? -1)
+      ) {
         const lastSeen = unit.snapshotUpdate();
         // Store the tile the server actually confirmed, not a possibly newer
         // position produced by the omniscient local simulation.

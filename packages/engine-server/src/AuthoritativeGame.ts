@@ -67,7 +67,9 @@ export class AuthoritativeGame {
     try {
       this.runner.addTurn(turn);
       if (!this.runner.executeNextTick()) {
-        throw new Error("authoritative engine did not execute the committed turn");
+        throw new Error(
+          "authoritative engine did not execute the committed turn",
+        );
       }
       this.recovery.saveCheckpoint(this.runner.snapshot());
       return true;

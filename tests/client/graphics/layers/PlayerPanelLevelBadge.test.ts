@@ -78,6 +78,8 @@ function player(
     displayName: () => `name-${clientID}`,
     type: () => type,
     clientID: () => clientID,
+    isTraitor: () => false,
+    getTraitorRemainingTicks: () => 0,
     cosmetics: { flag: "/flags/gb.svg" },
   } as unknown as PlayerView;
 }

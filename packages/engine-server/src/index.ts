@@ -5,7 +5,11 @@ export { RecoveryManager } from "./RecoveryManager";
 export { VisibilityState } from "./VisibilityState";
 export type { KnownContact } from "./VisibilityState";
 export { ViewBuilder } from "./ViewBuilder";
-export type { PlayerView, PlayerUnitView, UnitObservation } from "./ViewBuilder";
+export type {
+  PlayerView,
+  PlayerUnitView,
+  UnitObservation,
+} from "./ViewBuilder";
 export type { RecoveryState } from "./RecoveryManager";
 export { AuthoritativeGame } from "./AuthoritativeGame";
 export type { ServerRunnerPort } from "./AuthoritativeGame";

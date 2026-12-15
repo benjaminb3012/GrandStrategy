@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VisibilityState } from "../packages/engine-server/src/VisibilityState";
 import { ViewBuilder } from "../packages/engine-server/src/ViewBuilder";
+import { VisibilityState } from "../packages/engine-server/src/VisibilityState";
 
 describe("private unit views", () => {
   it("shows own units and detected enemies, but never hidden enemy positions", () => {
@@ -77,18 +77,31 @@ describe("private unit views", () => {
   it("rejects duplicate observations and backwards detection timestamps", () => {
     const visibility = new VisibilityState();
     visibility.markDetected({
-      unitId: 20, ownerSmallId: 2, unitType: "warship", tile: 1, lastSeenTick: 3,
+      unitId: 20,
+      ownerSmallId: 2,
+      unitType: "warship",
+      tile: 1,
+      lastSeenTick: 3,
     });
-    expect(() => visibility.markDetected({
-      unitId: 20, ownerSmallId: 2, unitType: "warship", tile: 2, lastSeenTick: 2,
-    })).toThrow(/backwards/);
-    expect(() => new ViewBuilder().buildUnits(
-      4, 1,
-      [
-        { unitId: 20, ownerSmallId: 2, unitType: "warship", tile: 1 },
-        { unitId: 20, ownerSmallId: 2, unitType: "warship", tile: 2 },
-      ],
-      visibility,
-    )).toThrow(/duplicate/);
+    expect(() =>
+      visibility.markDetected({
+        unitId: 20,
+        ownerSmallId: 2,
+        unitType: "warship",
+        tile: 2,
+        lastSeenTick: 2,
+      }),
+    ).toThrow(/backwards/);
+    expect(() =>
+      new ViewBuilder().buildUnits(
+        4,
+        1,
+        [
+          { unitId: 20, ownerSmallId: 2, unitType: "warship", tile: 1 },
+          { unitId: 20, ownerSmallId: 2, unitType: "warship", tile: 2 },
+        ],
+        visibility,
+      ),
+    ).toThrow(/duplicate/);
   });
 });

@@ -1,12 +1,15 @@
-import type { ErrorUpdate, GameUpdateViewData } from "@openfront/engine-api/game/GameUpdates";
+import type {
+  ErrorUpdate,
+  GameUpdateViewData,
+} from "@openfront/engine-api/game/GameUpdates";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
 import type { GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
+import type { Game } from "@openfront/engine/game/Game";
 import {
   createGameRunner,
   createGameRunnerFromSnapshot,
   type GameRunner,
 } from "@openfront/engine/GameRunner";
-import type { Game } from "@openfront/engine/game/Game";
 
 /**
  * Server-side host for the existing deterministic simulation.
@@ -94,7 +97,9 @@ export class ServerGameRunner {
 
   private assertHealthy(): void {
     if (this.failure !== null) {
-      throw new Error(`authoritative simulation failed: ${this.failure.errMsg}`);
+      throw new Error(
+        `authoritative simulation failed: ${this.failure.errMsg}`,
+      );
     }
   }
 }

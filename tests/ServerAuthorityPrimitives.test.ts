@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { AuthoritativeGame, type ServerRunnerPort } from "../packages/engine-server/src/AuthoritativeGame";
+import {
+  AuthoritativeGame,
+  type ServerRunnerPort,
+} from "../packages/engine-server/src/AuthoritativeGame";
 import { IntentQueue } from "../packages/engine-server/src/IntentQueue";
 import { RecoveryManager } from "../packages/engine-server/src/RecoveryManager";
 import { SpectatorView } from "../packages/engine-server/src/SpectatorView";
@@ -12,13 +15,17 @@ describe("server authority primitives", () => {
     queue.enqueue({ turnNumber: 2, intents: [] });
     expect(queue.size).toBe(2);
     expect(queue.dequeue()?.turnNumber).toBe(1);
-    expect(() => queue.enqueue({ turnNumber: 2, intents: [] })).toThrow(/strictly increasing/);
+    expect(() => queue.enqueue({ turnNumber: 2, intents: [] })).toThrow(
+      /strictly increasing/,
+    );
   });
 
   it("rejects turns when the bounded queue is full", () => {
     const queue = new IntentQueue(1);
     queue.enqueue({ turnNumber: 1, intents: [] });
-    expect(() => queue.enqueue({ turnNumber: 2, intents: [] })).toThrow(/capacity/);
+    expect(() => queue.enqueue({ turnNumber: 2, intents: [] })).toThrow(
+      /capacity/,
+    );
   });
 
   it("publishes spectator views only after the configured delay", () => {
@@ -46,7 +53,11 @@ describe("server authority primitives", () => {
     const recovery = new RecoveryManager();
     recovery.saveCheckpoint(new Uint8Array([7]));
     recovery.suspend();
-    expect(await recovery.restore(() => { throw new Error("corrupt"); })).toBe(false);
+    expect(
+      await recovery.restore(() => {
+        throw new Error("corrupt");
+      }),
+    ).toBe(false);
     expect(recovery.state()).toBe("failed");
     expect(recovery.canAcceptIntents()).toBe(false);
   });
@@ -58,7 +69,9 @@ describe("authoritative game coordinator", () => {
     let pending = 0;
     let shouldFail = failFirstTick;
     const runner: ServerRunnerPort = {
-      addTurn: () => { pending++; },
+      addTurn: () => {
+        pending++;
+      },
       pendingTurns: () => pending,
       executeNextTick: () => {
         if (pending === 0) return false;
@@ -112,5 +125,4 @@ describe("authoritative game coordinator", () => {
       game.submitCommittedTurn({ turnNumber: 2, intents: [] }),
     ).toThrow(/suspended/);
   });
-
 });

@@ -1,6 +1,12 @@
-import type { GameUpdateViewData } from "@openfront/engine-api/game/GameUpdates";
+import type {
+  GameUpdateViewData,
+} from "@openfront/engine-api/game/GameUpdates";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
-import type { ClientID, GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
+import type {
+  ClientID,
+  GameStartInfo,
+  Turn,
+} from "@openfront/engine-api/Schemas";
 import { IntentQueue } from "./IntentQueue";
 import { RecoveryManager } from "./RecoveryManager";
 import { ServerGameRunner } from "./ServerGameRunner";

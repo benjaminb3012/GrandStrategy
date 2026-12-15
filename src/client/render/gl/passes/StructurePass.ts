@@ -21,6 +21,7 @@ import {
   UT_FACTORY,
   UT_MISSILE_SILO,
   UT_PORT,
+  UT_RADAR,
   UT_SAM_LAUNCHER,
 } from "../../types";
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
@@ -149,6 +150,10 @@ export class StructurePass {
         this.typeToAtlasCol.set(header.unitTypes[i], col);
       }
     }
+    // Until the structure atlas is regenerated with a dedicated radar sprite,
+    // keep the radar visible using the existing factory structure glyph.
+    const factoryCol = this.typeToAtlasCol.get(UT_FACTORY);
+    if (factoryCol !== undefined) this.typeToAtlasCol.set(UT_RADAR, factoryCol);
 
     // Compile shaders
     this.program = createProgram(

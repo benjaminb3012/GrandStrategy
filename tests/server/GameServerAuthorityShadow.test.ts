@@ -9,6 +9,7 @@ import {
   cid,
   makeClient,
   makeGame,
+  makeMockWs,
   mockWsOf,
   startGame,
 } from "../util/GameServerHarness";
@@ -272,9 +273,10 @@ describe("GameServer server-simulation shadow", () => {
     startGame(game);
     await vi.advanceTimersByTimeAsync(0);
 
+    const reconnectedWs = makeMockWs();
     expect(
       game.rejoinClient(
-        mockWsOf(player) as any,
+        reconnectedWs as any,
         player.persistentID,
         0,
       ),
@@ -282,7 +284,7 @@ describe("GameServer server-simulation shadow", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     const ctx = createGameWireContext([{ clientID: player.clientID }]);
-    const messages = mockWsOf(player).sent(ctx);
+    const messages = reconnectedWs.sent(ctx);
     expect(messages).toContainEqual(
       expect.objectContaining({ type: "player_view", tick: 7, units: [] }),
     );

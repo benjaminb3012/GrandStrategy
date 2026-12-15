@@ -23,12 +23,7 @@ export class FogPass {
     private readonly mapW: number,
     private readonly mapH: number,
   ) {
-    this.program = createProgram(
-      gl,
-      overlayVertSrc,
-      fogFragSrc,
-      "FogPass",
-    );
+    this.program = createProgram(gl, overlayVertSrc, fogFragSrc, "FogPass");
     this.uCamera = gl.getUniformLocation(this.program, "uCamera")!;
     this.uMapSize = gl.getUniformLocation(this.program, "uMapSize")!;
     this.uFogTex = gl.getUniformLocation(this.program, "uFogTex")!;

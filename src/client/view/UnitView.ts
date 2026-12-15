@@ -102,9 +102,7 @@ export class UnitView implements UnitLike {
       lastPos: this.state.lastPos,
       isActive: this.state.isActive,
       reachedTarget: this.state.reachedTarget,
-      warshipState: this._warshipState
-        ? { ...this._warshipState }
-        : undefined,
+      warshipState: this._warshipState ? { ...this._warshipState } : undefined,
       transportShipState: this._transportShipState
         ? { ...this._transportShipState }
         : undefined,

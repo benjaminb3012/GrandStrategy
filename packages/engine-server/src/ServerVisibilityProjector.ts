@@ -1,5 +1,4 @@
 import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
-import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
 import type { ClientID } from "@openfront/engine-api/Schemas";
 import type { Game } from "@openfront/engine/game/Game";
 import {
@@ -131,7 +130,7 @@ export class ServerVisibilityProjector {
       this.lastSeenUnitUpdates.set(clientID, lastSeen);
       const liveById = new Map(liveUnits.map((unit) => [unit.id(), unit]));
       const unitUpdates: UnitUpdate[] = [];
-      const visibleContacts = [];
+      const visibleContacts: PlayerUnitView[] = [];
 
       for (const contact of view.units) {
         const live = liveById.get(contact.unitId);

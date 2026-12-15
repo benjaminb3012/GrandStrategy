@@ -78,7 +78,6 @@ import {
   provisionalProgress,
   scoredGames,
 } from "./ProvisionalProgress";
-import { steamSDK } from "./SteamSDK";
 import { playerProfileUrl } from "./utilities/PlayerProfileUrl";
 import { currentPagePath, translateText } from "./Utils";
 

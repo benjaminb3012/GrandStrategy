@@ -3,7 +3,7 @@ export { IntentQueue } from "./IntentQueue";
 export { SpectatorView } from "./SpectatorView";
 export { RecoveryManager } from "./RecoveryManager";
 export { VisibilityState } from "./VisibilityState";
-export type { KnownContact } from "./VisibilityState";
+export type { KnownContact, KnownTileState } from "./VisibilityState";
 export { ViewBuilder } from "./ViewBuilder";
 export { ServerVisibilityProjector } from "./ServerVisibilityProjector";
 export type { PrivatePlayerView } from "./ServerVisibilityProjector";

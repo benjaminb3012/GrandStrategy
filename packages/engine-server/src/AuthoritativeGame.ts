@@ -16,6 +16,7 @@ export interface ServerRunnerPort {
   forgetClient(
     clientID: import("@openfront/engine-api/Schemas").ClientID,
   ): void;
+  takeUpdates(): import("@openfront/engine-api/game/GameUpdates").GameUpdateViewData[];
 }
 
 /**
@@ -107,6 +108,18 @@ export class AuthoritativeGame {
     clientID: import("@openfront/engine-api/Schemas").ClientID,
   ): void {
     this.runner.forgetClient(clientID);
+  }
+
+  /**
+   * Drain server engine diffs for a trusted projection layer. Never forward
+   * these raw updates to clients: they can contain information about every
+   * player and every tile.
+   */
+  takeUpdates(): import("@openfront/engine-api/game/GameUpdates").GameUpdateViewData[] {
+    if (this.recovery.state() !== "ready") {
+      throw new Error("cannot read updates while simulation is not ready");
+    }
+    return this.runner.takeUpdates();
   }
 
   recoveryState(): ReturnType<RecoveryManager["state"]> {

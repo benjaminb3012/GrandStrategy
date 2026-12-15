@@ -928,7 +928,8 @@ async function createClientGame(
   const fogEligible =
     lobbyConfig.gameRecord === undefined &&
     !config.isReplay() &&
-    !isClientGameSpectator(lobbyConfig, clientID) &&
+    !lobbyConfig.spectator &&
+    !config.isIntentionalSpectator() &&
     (lobbyConfig.gameStartInfo.config.gameType === GameType.Public ||
       lobbyConfig.gameStartInfo.config.gameType === GameType.Private);
   const gameView = new GameView(

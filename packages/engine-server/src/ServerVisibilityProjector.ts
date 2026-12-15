@@ -283,5 +283,6 @@ export class ServerVisibilityProjector {
     this.lastSentUnitIds.clear();
     this.lastSeenUnitUpdates.clear();
     this.hasSentFogSnapshot.clear();
+    this.lastVisibleTiles.clear();
   }
 }

@@ -1199,7 +1199,7 @@ export class ClientGameRunner {
 
   private lastTickReceiveTime: number = 0;
   private lastServerPlayerViewTick: number | null = null;
-  private pendingServerPlayerView: ServerPlayerViewMessage | null = null;
+  private latestServerPlayerView: ServerPlayerViewMessage | null = null;
   private currentTickDelay: number | undefined = undefined;
   private healthTimer: ReturnType<typeof setInterval> | null = null;
   private healthPaused = false;
@@ -1334,12 +1334,10 @@ export class ClientGameRunner {
       });
       this.gameView.update(gu);
       if (
-        this.pendingServerPlayerView !== null &&
-        this.pendingServerPlayerView.tick <= gu.tick
+        this.latestServerPlayerView !== null &&
+        this.latestServerPlayerView.tick <= gu.tick
       ) {
-        const pending = this.pendingServerPlayerView;
-        this.pendingServerPlayerView = null;
-        this.applyServerPlayerView(pending);
+        this.applyServerPlayerView(this.latestServerPlayerView);
       }
       const pauseUpdates = gu.updates[GameUpdateType.GamePaused];
       if (pauseUpdates?.length) {
@@ -1427,6 +1425,7 @@ export class ClientGameRunner {
       }
       if (message.type === "player_view") {
         this.lastServerPlayerViewTick = message.tick;
+        this.latestServerPlayerView = message;
         this.applyServerPlayerView(message);
       }
       if (message.type === "desync") {
@@ -1528,16 +1527,10 @@ export class ClientGameRunner {
    */
   private applyServerPlayerView(message: ServerPlayerViewMessage): void {
     const localTick = this.gameView.ticks();
-    if (message.tick > localTick) {
-      if (
-        this.pendingServerPlayerView === null ||
-        message.tick > this.pendingServerPlayerView.tick
-      ) {
-        this.pendingServerPlayerView = message;
-      }
-      return;
-    }
-    if (message.tick < localTick) return;
+    // A view that is ahead waits for the worker. An older view is still
+    // reapplied after every local tick so omniscient local movement cannot
+    // make an undetected contact reappear between server messages.
+    if (message.tick > localTick) return;
 
     if (this.gameView.applyServerPlayerView(message)) {
       this.webglBuilder?.update(this.gameView);

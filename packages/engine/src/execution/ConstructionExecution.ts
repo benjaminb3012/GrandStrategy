@@ -29,6 +29,7 @@ import { NukeExecution } from "./NukeExecution";
 import { PortExecution } from "./PortExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
 import { WarshipExecution } from "./WarshipExecution";
+import { NoOpExecution } from "./NoOpExecution";
 
 /**
  * The execution that runs a finished structure: what construction adds when
@@ -49,6 +50,8 @@ export function structureExecution(structure: Unit): Execution {
       return new CityExecution(structure);
     case UnitType.Factory:
       return new FactoryExecution(structure);
+    case UnitType.Radar:
+      return new NoOpExecution();
     default:
       throw new Error(`${structure.type()} is not a structure`);
   }
@@ -222,6 +225,7 @@ export class ConstructionExecution implements Execution {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Radar:
         this.mg.addExecution(structureExecution(this.structure!));
         break;
       default:
@@ -240,6 +244,7 @@ export class ConstructionExecution implements Execution {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Radar:
         return true;
       default:
         return false;

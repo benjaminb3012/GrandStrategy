@@ -903,6 +903,11 @@ export class GameView implements GameLike {
     return this._fogOfWar?.visibility ?? null;
   }
 
+  /** Hidden cells cannot be inspected or targeted through map interactions. */
+  canSeeTile(tile: TileRef): boolean {
+    return this._fogOfWar === null || this._fogOfWar.isVisible(tile);
+  }
+
   /** Terrain bytes from the player's last-known map, not the local full sim. */
   renderTerrainByte(tile: TileRef): number {
     return this._fogOfWar?.terrainByte(tile) ?? this._map.terrainByte(tile);

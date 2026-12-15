@@ -251,6 +251,44 @@ describe("GameServer server-simulation shadow", () => {
     expect(simulation.buildPlayerViews).toHaveBeenCalled();
   });
 
+  it("sends a fresh private server view when a player reconnects", async () => {
+    const player = makeClient({ clientID: cid("reconnect-view") });
+    const simulation = simulationDouble(() => [
+      {
+        clientID: player.clientID,
+        view: { tick: 7, units: [] },
+        unitUpdates: [],
+        removedUnitIds: [],
+      },
+    ]);
+    const game = makeGame({
+      deps: {
+        serverSimulationMode: () => "shadow",
+        createAuthoritativeGame: async () => simulation,
+      },
+    });
+
+    expect(game.joinClient(player)).toBe("joined");
+    startGame(game);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(
+      game.rejoinClient(
+        mockWsOf(player) as any,
+        player.persistentID,
+        0,
+      ),
+    ).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const ctx = createGameWireContext([{ clientID: player.clientID }]);
+    const messages = mockWsOf(player).sent(ctx);
+    expect(messages).toContainEqual(
+      expect.objectContaining({ type: "player_view", tick: 7, units: [] }),
+    );
+    expect(simulation.buildPlayerViews).toHaveBeenCalled();
+  });
+
   it("does not initialize a shadow engine unless the rollout mode is enabled", () => {
     const createAuthoritativeGame = vi.fn(async () => simulationDouble());
     const game = makeGame({

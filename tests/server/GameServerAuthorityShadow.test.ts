@@ -253,7 +253,7 @@ describe("GameServer server-simulation shadow", () => {
   });
 
   it("sends a fresh private server view when a player reconnects", async () => {
-    const player = makeClient({ clientID: cid("reconnect-view") });
+    const player = makeClient({ clientID: cid("reconvw") });
     const simulation = simulationDouble(() => [
       {
         clientID: player.clientID,

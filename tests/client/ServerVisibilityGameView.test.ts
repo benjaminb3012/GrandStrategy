@@ -152,6 +152,15 @@ describe("GameView private server visibility filter", () => {
         },
       ],
       removedUnitIds: [5],
+      unitUpdates: [
+        own.snapshotUpdate(),
+        {
+          ...staleEnemy.snapshotUpdate(),
+          pos: 20,
+          lastPos: 20,
+        },
+        currentEnemy.snapshotUpdate(),
+      ],
     };
 
     expect(gameView.applyServerPlayerView(projection)).toBe(true);
@@ -187,6 +196,13 @@ describe("GameView private server visibility filter", () => {
         },
       ],
       removedUnitIds: [],
+      unitUpdates: [
+        {
+          ...enemy.snapshotUpdate(),
+          pos: 20,
+          lastPos: 20,
+        },
+      ],
     };
 
     expect(gameView.applyServerPlayerView(projection)).toBe(true);
@@ -212,6 +228,7 @@ describe("GameView private server visibility filter", () => {
         tick: 11,
         units: [],
         removedUnitIds: [1],
+        unitUpdates: [],
       }),
     ).toBe(false);
     expect(unitMap.has(1)).toBe(true);

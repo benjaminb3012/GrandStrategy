@@ -315,12 +315,14 @@ describe("server visibility projection", () => {
       onlyClientID: "rejoin-a" as ClientID,
       fullSnapshotClientID: "rejoin-a" as ClientID,
     });
+    expect(reconnect.map((view) => view.clientID)).toEqual(["rejoin-a"]);
+    expect(reconnect[0].fogSnapshot).toBe(true);
+
+    // Rebuilding the normal tick views does not lose the non-reconnecting
+    // player's pending visibility state or force another full snapshot.
+    const nextTickViews = projector.build(game);
     expect(
-      reconnect.find((view) => view.clientID === ("rejoin-a" as ClientID))
-        ?.fogSnapshot,
-    ).toBe(true);
-    expect(
-      reconnect.find((view) => view.clientID === ("rejoin-b" as ClientID))
+      nextTickViews.find((view) => view.clientID === ("rejoin-b" as ClientID))
         ?.fogSnapshot,
     ).toBe(false);
   });

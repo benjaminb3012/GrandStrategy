@@ -406,7 +406,9 @@ export class EngineConfig extends Config {
             return 0n;
           }
           return BigInt(
-            Math.floor(5_000 * exp(log(1.5) * player.unitsConstructed(UnitType.Radar))),
+            Math.floor(
+              5_000 * exp(log(1.5) * player.unitsConstructed(UnitType.Radar)),
+            ),
           );
         };
       case UnitType.TransportShip:

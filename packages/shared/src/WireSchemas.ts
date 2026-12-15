@@ -664,7 +664,6 @@ export const ServerRedirectMessageSchema = z.object({
   gameID: ID,
 });
 
-
 /**
  * A server-built, per-player reconnaissance projection. It deliberately
  * carries no player identity: the authenticated websocket connection is the

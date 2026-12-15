@@ -88,7 +88,9 @@ describe("server visibility projection", () => {
     units = [ownUnit, enemyHidden];
     tick = 4;
     const afterDestruction = playerProjection();
-    expect(afterDestruction.view.units.map((unit) => unit.unitId)).toEqual([11]);
+    expect(afterDestruction.view.units.map((unit) => unit.unitId)).toEqual([
+      11,
+    ]);
     expect(afterDestruction.removedUnitIds).toEqual([22]);
   });
 

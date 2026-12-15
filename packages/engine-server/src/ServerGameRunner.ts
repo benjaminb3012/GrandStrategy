@@ -25,6 +25,7 @@ import {
 export class ServerGameRunner {
   private runner!: GameRunner;
   private failure: ErrorUpdate | null = null;
+  private readonly pendingUpdates: GameUpdateViewData[] = [];
   private readonly visibilityProjector = new ServerVisibilityProjector();
 
   private constructor(
@@ -35,7 +36,11 @@ export class ServerGameRunner {
   private readonly onUpdate = (
     update: GameUpdateViewData | ErrorUpdate,
   ): void => {
-    if (!("updates" in update)) this.failure = update;
+    if (!("updates" in update)) {
+      this.failure = update;
+      return;
+    }
+    this.pendingUpdates.push(update);
   };
 
   static async create(
@@ -70,6 +75,16 @@ export class ServerGameRunner {
     const executed = this.runner.executeNextTick();
     this.assertHealthy();
     return executed;
+  }
+
+  /**
+   * Drain deterministic engine updates produced since the previous read.
+   * These updates are omniscient engine diffs: callers MUST project/filter
+   * them per recipient before sending anything over a client connection.
+   */
+  takeUpdates(): GameUpdateViewData[] {
+    this.assertHealthy();
+    return this.pendingUpdates.splice(0, this.pendingUpdates.length);
   }
 
   /** Authoritative state; keep this reference inside trusted server code. */

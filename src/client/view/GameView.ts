@@ -280,17 +280,9 @@ export class GameView implements GameLike {
       const isNewSnapshot =
         message.fogSnapshot && message.tick !== this.lastFogSnapshotTick;
       if (this._fogOfWar === null || isNewFogTick || isNewSnapshot) {
-        if (this._fogOfWar === null) {
-          this._fogOfWar = new FogOfWarState(this.width(), this.height());
-          // Replace the renderer's long-lived state buffer. Hidden local
-          // worker tile updates will continue mutating _map, not this buffer.
-          const frame = this._frame as {
-            -readonly [K in keyof FrameData]: FrameData[K];
-          };
-          frame.tileState = this._fogOfWar.tileState;
-        }
+        this.activateFogOfWar();
 
-        const changes = this._fogOfWar.apply(message);
+        const changes = this._fogOfWar!.apply(message);
         const tileRefs = new Set(this.updatedTiles);
         for (const tile of changes.changedTiles) {
           if (!tileRefs.has(tile)) {
@@ -469,6 +461,9 @@ export class GameView implements GameLike {
       | undefined;
     if (spawnPhaseEndUpdate) {
       this.startTick = spawnPhaseEndUpdate.startTick;
+      // Hide the local omniscient tile buffer immediately at spawn end. The
+      // first private server snapshot fills in only currently explored cells.
+      this.activateFogOfWar();
     }
     if (gu.updates[GameUpdateType.Win].length > 0) {
       this._gameOver = true;
@@ -889,6 +884,25 @@ export class GameView implements GameLike {
   }
   recentlyNukedTiles(): TileRef[] {
     return this.nukeImpactTiles;
+  }
+
+  /**
+   * Switch the map renderer to an empty private fog buffer.
+   *
+   * Resetting _firstPopulate forces a full tile/terrain upload from the
+   * fog-filtered accessors. This is cheaper than constructing a giant list of
+   * every tile ref when the map first enters fog.
+   */
+  private activateFogOfWar(): void {
+    if (!this._fogEligible || this._fogOfWar !== null) return;
+
+    this._fogOfWar = new FogOfWarState(this.width(), this.height());
+    const frame = this._frame as {
+      -readonly [K in keyof FrameData]: FrameData[K];
+    };
+    frame.tileState = this._fogOfWar.tileState;
+    this._firstPopulate = true;
+    this._structuresDirty = true;
   }
 
   /** Current server-derived fog visibility, or null until fog is active. */

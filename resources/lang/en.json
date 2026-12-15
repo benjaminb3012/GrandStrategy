@@ -228,6 +228,7 @@
       "mirv": "Huge explosion, only targets selected player",
       "missile_silo": "Used to launch nukes",
       "port": "Sends trade ships to generate gold",
+      "radar": "Extends your vision range across your territory",
       "sam_launcher": "Defends against incoming nukes",
       "warship": "Captures trade ships, destroys ships and boats"
     },
@@ -3907,6 +3908,7 @@
     "mirv": "MIRV",
     "missile_silo": "Missile Silo",
     "port": "Port",
+    "radar": "Radar",
     "sam_launcher": "SAM Launcher",
     "warship": "Warship"
   },

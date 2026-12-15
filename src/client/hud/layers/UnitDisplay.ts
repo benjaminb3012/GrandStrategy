@@ -175,6 +175,7 @@ export class UnitDisplay extends LitElement implements Controller {
   private _port = 0;
   private _defensePost = 0;
   private _samLauncher = 0;
+  private _radars = 0;
   private allDisabled = false;
   private enabledUnitCount = 0;
   private tutorialMode = false;
@@ -779,6 +780,7 @@ export class UnitDisplay extends LitElement implements Controller {
     this._port = player.totalUnitLevels(UnitType.Port);
     this._defensePost = player.totalUnitLevels(UnitType.DefensePost);
     this._samLauncher = player.totalUnitLevels(UnitType.SAMLauncher);
+    this._radars = player.totalUnitLevels(UnitType.Radar);
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
     // Most ticks change nothing the bar shows: it draws again only when
@@ -812,6 +814,7 @@ export class UnitDisplay extends LitElement implements Controller {
       this._defensePost,
       this._missileSilo,
       this._samLauncher,
+      this._radars,
       this._warships,
       ...BuildMenus.types.map((type) => this.buildState(type, needs)),
     ].join();
@@ -904,6 +907,14 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.SAMLauncher,
               "sam_launcher",
               this.getHotkey("buildSamLauncher", "Digit6"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "radar",
+              this._radars,
+              UnitType.Radar,
+              "radar",
+              "",
               needs,
             )}
             ${this.renderUnitItem(

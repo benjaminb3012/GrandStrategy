@@ -18,7 +18,7 @@ export class SpectatorView<T> {
     if (!Number.isInteger(tick) || tick <= this.lastPublishedTick) {
       throw new Error("spectator ticks must be increasing");
     }
-    const lastQueued = this.pending.at(-1)?.tick ?? this.lastPublishedTick;
+    const lastQueued = this.pending[this.pending.length - 1]?.tick ?? this.lastPublishedTick;
     if (tick <= lastQueued) throw new Error("spectator ticks must be increasing");
     this.pending.push({ tick, view });
   }

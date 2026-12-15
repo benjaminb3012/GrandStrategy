@@ -1,4 +1,5 @@
-import { GameMapSize } from "@openfront/engine-api/game/GameTypes";
+import { GameMapSize, TrainType, UnitType } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import {
   ArchivedPlayerStatsSchema,
   PlayerStatsSchema,
@@ -669,6 +670,63 @@ export const ServerRedirectMessageSchema = z.object({
  * carries no player identity: the authenticated websocket connection is the
  * recipient, and hidden unit positions are never included in this message.
  */
+const ServerUnitUpdateSchema = z.object({
+  type: z.literal(GameUpdateType.Unit),
+  unitType: z.nativeEnum(UnitType),
+  troops: z.number(),
+  id: zb.uint(),
+  ownerID: zb.uint(),
+  lastOwnerID: zb.uint().optional(),
+  pos: zb.uint(),
+  lastPos: zb.uint(),
+  isActive: z.boolean(),
+  reachedTarget: z.boolean(),
+  warshipState: z
+    .object({
+      state: z.enum(["patrolling", "retreating", "docked"]),
+      patrolTile: zb.uint().optional(),
+      retreatPort: zb.uint().optional(),
+      isInCombat: z.boolean().optional(),
+      lastCombatTick: zb.uint(),
+      veterancy: zb.uint(),
+      veterancyProgress: zb.uint(),
+    })
+    .optional(),
+  transportShipState: z
+    .object({
+      isRetreating: z.boolean(),
+      troops: z.number(),
+    })
+    .optional(),
+  nukeState: z
+    .object({
+      trajectory: zb.uint().array().optional(),
+      trajectoryIndex: zb.uint().optional(),
+      targetedBySam: z.boolean(),
+      waitTicks: zb.uint(),
+    })
+    .optional(),
+  targetable: z.boolean(),
+  markedForDeletion: z.union([zb.uint(), z.literal(false)]),
+  targetUnitId: zb.uint().optional(),
+  targetTile: zb.uint().optional(),
+  health: z.number().optional(),
+  underConstruction: z.boolean().optional(),
+  missileTimerQueue: zb.uint().array(),
+  level: zb.uint(),
+  hasTrainStation: z.boolean(),
+  trainType: z.nativeEnum(TrainType).optional(),
+  loaded: z.boolean().optional(),
+  samUpgrade: z
+    .object({
+      upgradeStartTick: zb.uint().optional(),
+      startRange: z.number(),
+      targetLevel: zb.uint(),
+      duration: zb.uint(),
+    })
+    .optional(),
+});
+
 export const ServerPlayerViewMessageSchema = z.object({
   type: z.literal("player_view"),
   tick: zb.uint(),
@@ -683,6 +741,7 @@ export const ServerPlayerViewMessageSchema = z.object({
     }),
   ),
   removedUnitIds: zb.uint().array(),
+  unitUpdates: ServerUnitUpdateSchema.array(),
 });
 
 export const ServerMessageSchema = zb.compile(

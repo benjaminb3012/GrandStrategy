@@ -58,6 +58,10 @@ import {
   encodeServerMessage,
 } from "@openfront/shared/ZbinWire";
 import { ZbContext } from "@openfront/zbin";
+import {
+  AuthoritativeGame,
+  loadServerMapFiles,
+} from "@openfront/engine-server";
 import { createHash, randomBytes } from "crypto";
 import ipAnonymize from "ip-anonymize";
 import { Logger } from "winston";
@@ -200,6 +204,12 @@ export interface GameServerDeps {
   // so a test can pin a value it can assert on; production always takes the
   // random default.
   mintGroupToken: () => string;
+  // The server simulation starts in shadow mode during the staged authority
+  // rollout. It consumes validated turns but does not publish omniscient state.
+  serverSimulationMode: () => "off" | "shadow";
+  createAuthoritativeGame: (
+    gameStartInfo: WireGameStartInfo,
+  ) => Promise<AuthoritativeGame>;
 }
 
 // 16 URL-safe characters of CSPRNG output — 12 bytes is exactly 16 base64url
@@ -221,6 +231,17 @@ function defaultGameServerDeps(): GameServerDeps {
     turnIntervalMs: () => ServerEnv.turnIntervalMs(),
     gatekeeper: noopGatekeeper,
     mintGroupToken,
+    serverSimulationMode: () => ServerEnv.serverSimulationMode(),
+    createAuthoritativeGame: async (gameStartInfo) => {
+      const workerId = ServerEnv.workerId() ?? 0;
+      const baseUrl = `http://127.0.0.1:${ServerEnv.workerPortByIndex(workerId)}`;
+      const map = await loadServerMapFiles(
+        baseUrl,
+        gameStartInfo.config.gameMap,
+        gameStartInfo.config.gameMapSize,
+      );
+      return AuthoritativeGame.create(gameStartInfo, map);
+    },
   };
 }
 
@@ -263,6 +284,14 @@ export class GameServer {
   private hasReachedMaxPlayerCount: boolean = false;
 
   private endTurnIntervalID: ReturnType<typeof setInterval> | undefined;
+
+  // The server simulation is initialized asynchronously from the same
+  // validated start info clients receive. Turns remain ordered while map
+  // assets and the engine are loading.
+  private authoritativeSimulationReady:
+    | Promise<AuthoritativeGame | null>
+    | null = null;
+  private authoritativeTurnChain: Promise<void> = Promise.resolve();
 
   private lastPingUpdate = 0;
 
@@ -1532,6 +1561,10 @@ export class GameServer {
     // every client receives in the start message.
     this.zbinCtx = createGameWireContext(this.gameStartInfo.players);
 
+    if (this.deps.serverSimulationMode() === "shadow") {
+      this.startAuthoritativeSimulation();
+    }
+
     this.endTurnIntervalID = setInterval(
       () => this.endTurn(),
       this.deps.turnIntervalMs(),
@@ -1543,6 +1576,84 @@ export class GameServer {
       });
       this.sendStartGameMsg(c.ws, 0);
     });
+  }
+
+  /**
+   * Start a server-side deterministic shadow of the match. This does not yet
+   * replace the client update protocol: it is a safe integration stage used
+   * to prove that authenticated, committed turns execute on the server before
+   * per-player projections become the source of truth.
+   */
+  private startAuthoritativeSimulation(): void {
+    if (this.authoritativeSimulationReady !== null) return;
+
+    this.authoritativeSimulationReady = this.deps
+      .createAuthoritativeGame(this.gameStartInfo)
+      .then((simulation) => {
+        this.log.info("server simulation shadow initialized", {
+          gameID: this.id,
+          map: this.gameStartInfo.config.gameMap,
+        });
+        return simulation;
+      })
+      .catch((error: unknown) => {
+        this.log.error("server simulation shadow could not initialize", {
+          gameID: this.id,
+          map: this.gameStartInfo.config.gameMap,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return null;
+      });
+  }
+
+  /** Queue exactly the committed turn; never trust a client-supplied identity. */
+  private queueAuthoritativeTurn(turn: Turn): void {
+    const ready = this.authoritativeSimulationReady;
+    if (ready === null) return;
+
+    this.authoritativeTurnChain = this.authoritativeTurnChain
+      .then(async () => {
+        const simulation = await ready;
+        if (simulation === null) return;
+
+        try {
+          simulation.submitCommittedTurn(turn);
+
+          // Normally one tick is pending. After a successful restore, the
+          // retained failed turn is retried before the newly committed turn.
+          // Bound catch-up work so a broken match cannot monopolize the worker.
+          let executed = 0;
+          while (
+            simulation.pendingTurns() > 0 &&
+            executed < 2
+          ) {
+            await simulation.executeNextTick();
+            executed++;
+          }
+
+          if (simulation.pendingTurns() > 0) {
+            this.log.warn("server simulation shadow is behind committed turns", {
+              gameID: this.id,
+              turnNumber: turn.turnNumber,
+              pendingTurns: simulation.pendingTurns(),
+            });
+          }
+        } catch (error) {
+          this.log.error("server simulation shadow tick failed", {
+            gameID: this.id,
+            turnNumber: turn.turnNumber,
+            recoveryState: simulation.recoveryState(),
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        this.log.error("server simulation shadow queue failed", {
+          gameID: this.id,
+          turnNumber: turn.turnNumber,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
   }
 
   // Connected clients who will actually play (plus disconnected non-spectator
@@ -2008,6 +2119,7 @@ export class GameServer {
       pastTurn.intents.length,
       pastTurn.intents,
     );
+    this.queueAuthoritativeTurn(pastTurn);
 
     this.handleSynchronization();
     this.checkDisconnectedStatus();

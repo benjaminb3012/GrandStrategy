@@ -1,3 +1,6 @@
+import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
+import { UnitType } from "@openfront/engine-api/game/GameTypes";
 import type { Turn } from "@openfront/engine-api/Schemas";
 import type { AuthoritativeGame } from "@openfront/engine-server";
 import { createGameWireContext } from "@openfront/shared/ZbinWire";
@@ -24,6 +27,7 @@ function simulationDouble(
         isCurrent: boolean;
       }>;
     };
+    unitUpdates: UnitUpdate[];
     removedUnitIds: number[];
   }> = () => [],
 ) {
@@ -133,6 +137,24 @@ describe("GameServer server-simulation shadow", () => {
             },
           ],
         },
+        unitUpdates: [
+          {
+            type: GameUpdateType.Unit,
+            unitType: UnitType.TransportShip,
+            troops: 50,
+            id: 101,
+            ownerID: 1,
+            pos: 11,
+            lastPos: 10,
+            isActive: true,
+            reachedTarget: false,
+            targetable: true,
+            markedForDeletion: false,
+            missileTimerQueue: [],
+            level: 1,
+            hasTrainStation: false,
+          },
+        ],
         removedUnitIds: [],
       },
       {
@@ -150,6 +172,24 @@ describe("GameServer server-simulation shadow", () => {
             },
           ],
         },
+        unitUpdates: [
+          {
+            type: GameUpdateType.Unit,
+            unitType: UnitType.Warship,
+            troops: 60,
+            id: 202,
+            ownerID: 2,
+            pos: 22,
+            lastPos: 21,
+            isActive: true,
+            reachedTarget: false,
+            targetable: true,
+            markedForDeletion: false,
+            missileTimerQueue: [],
+            level: 2,
+            hasTrainStation: false,
+          },
+        ],
         removedUnitIds: [],
       },
     ];

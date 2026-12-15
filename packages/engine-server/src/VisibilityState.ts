@@ -39,6 +39,13 @@ export class VisibilityState {
     this.detected.delete(unitId);
   }
 
+  /** Remove memory for units that no longer exist in the authoritative game. */
+  forgetDestroyedUnits(liveUnitIds: ReadonlySet<number>): void {
+    for (const unitId of this.detected.keys()) {
+      if (!liveUnitIds.has(unitId)) this.detected.delete(unitId);
+    }
+  }
+
   clear(): void {
     this.detected.clear();
   }

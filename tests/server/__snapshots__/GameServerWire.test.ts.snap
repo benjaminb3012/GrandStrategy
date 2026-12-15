@@ -495,20 +495,6 @@ exports[`GameServer wire transcript > matches the golden transcript for a script
         },
         "type": "turn",
       },
-      {
-        "turn": {
-          "intents": [],
-          "turnNumber": 19,
-        },
-        "type": "turn",
-      },
-      {
-        "turn": {
-          "intents": [],
-          "turnNumber": 20,
-        },
-        "type": "turn",
-      },
     ],
     "host": [
       {

@@ -1,6 +1,9 @@
 import type { ServerPlayerViewMessage } from "@openfront/shared/WireSchemas";
 import { describe, expect, it } from "vitest";
-import { FogOfWarState, FogVisibility } from "../../src/client/view/FogOfWarState";
+import {
+  FogOfWarState,
+  FogVisibility,
+} from "../../src/client/view/FogOfWarState";
 
 function playerView(
   tick: number,
@@ -53,7 +56,9 @@ describe("FogOfWarState", () => {
     expect(changes.terrainChangedTiles).toEqual([1, 2, 4, 5]);
   });
 
-  it("downgrades only cells that leave vision and preserves explored memory", () => {
+  it(
+    "downgrades only cells that leave vision and preserves explored memory",
+    () => {
     const fog = new FogOfWarState(4, 3, new Uint8Array(12));
 
     fog.apply(
@@ -85,8 +90,9 @@ describe("FogOfWarState", () => {
     expect(fog.tileState[5]).toBe(55);
     expect(fog.tileState[6]).toBe(66);
     expect(changes.changedTiles).toEqual([6]);
-    expect(changes.terrainChangedTiles).toEqual([6]);
-  });
+      expect(changes.terrainChangedTiles).toEqual([6]);
+    },
+  );
 
   it("replaces old memory on reconnect snapshots", () => {
     const fog = new FogOfWarState(4, 3, new Uint8Array(12).fill(2));
@@ -127,7 +133,9 @@ describe("FogOfWarState", () => {
     expect(fog.terrainByte(6)).toBe(8);
   });
 
-  it("rejects out-of-range tile references instead of writing outside the map", () => {
+  it(
+    "rejects out-of-range tile references instead of writing outside the map",
+    () => {
     const fog = new FogOfWarState(2, 2, new Uint8Array(4));
 
     expect(() =>
@@ -136,6 +144,7 @@ describe("FogOfWarState", () => {
           visibleTiles: [4],
         }),
       ),
-    ).toThrow("fog-of-war tile out of bounds: 4");
-  });
+      ).toThrow("fog-of-war tile out of bounds: 4");
+    },
+  );
 });

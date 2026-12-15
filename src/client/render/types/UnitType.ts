@@ -100,6 +100,6 @@ export const ALL_UNIT_TYPES = [
   UT_DEFENSE_POST,
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
-  UT_RADAR,
   UT_TRAIN,
+  UT_RADAR,
 ] as const;

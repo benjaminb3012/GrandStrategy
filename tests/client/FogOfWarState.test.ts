@@ -28,8 +28,9 @@ describe("FogOfWarState", () => {
   it("starts unexplored and applies an initial complete snapshot", () => {
     const fog = new FogOfWarState(4, 3, new Uint8Array(12).fill(5));
 
-    expect(fog.visibility.every((state) => state === FogVisibility.Unexplored))
-      .toBe(true);
+    expect(
+      fog.visibility.every((state) => state === FogVisibility.Unexplored),
+    ).toBe(true);
     expect(fog.tileState.every((state) => state === 0)).toBe(true);
 
     const changes = fog.apply(

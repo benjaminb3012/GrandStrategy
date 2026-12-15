@@ -46,6 +46,41 @@ export class FogOfWarState {
     this.tileState = new Uint16Array(size);
   }
 
+  /** Apply observations from the local deterministic simulation (solo vs bots). */
+  applyLocalObservation(
+    visibleTiles: readonly number[],
+    tileStateUpdates: readonly { tile: number; state: number; terrainByte: number }[],
+  ): FogTileChanges {
+    const changedTiles: number[] = [];
+    const terrainChangedTiles: number[] = [];
+    const visible = new Set<number>(visibleTiles);
+
+    for (let tile = 0; tile < this.visibility.length; tile++) {
+      if (this.visibility[tile] === FogVisibility.Visible && !visible.has(tile)) {
+        this.visibility[tile] = FogVisibility.Explored;
+      }
+    }
+    for (const tile of visibleTiles) {
+      this.assertTile(tile);
+      this.visibility[tile] = FogVisibility.Visible;
+    }
+    for (const update of tileStateUpdates) {
+      this.assertTile(update.tile);
+      if (this.tileState[update.tile] !== update.state) {
+        this.tileState[update.tile] = update.state;
+        changedTiles.push(update.tile);
+      }
+      if (this.terrainBytes[update.tile] !== update.terrainByte) {
+        this.terrainBytes[update.tile] = update.terrainByte;
+        terrainChangedTiles.push(update.tile);
+      }
+    }
+    return {
+      changedTiles: this.uniqueSorted(changedTiles),
+      terrainChangedTiles: this.uniqueSorted(terrainChangedTiles),
+    };
+  }
+
   apply(message: ServerPlayerViewMessage): FogTileChanges {
     const changedTiles: number[] = [];
     const terrainChangedTiles: number[] = [];

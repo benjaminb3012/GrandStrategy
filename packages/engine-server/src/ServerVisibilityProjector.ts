@@ -130,10 +130,12 @@ export class ServerVisibilityProjector {
 
       // The player sees their own territory plus the immediate surrounding
       // cells, giving territory edges a useful visual boundary.
+      const neighborScratch: number[] = [];
       for (const ownedTile of player.tiles()) {
         addVisible(ownedTile);
-        for (const neighbor of map.neighbors8(ownedTile)) {
-          addVisible(neighbor);
+        const neighborCount = map.neighbors8(ownedTile, neighborScratch);
+        for (let i = 0; i < neighborCount; i++) {
+          addVisible(neighborScratch[i]);
         }
       }
 

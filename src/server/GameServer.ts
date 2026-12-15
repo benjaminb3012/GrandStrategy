@@ -1061,6 +1061,7 @@ export class GameServer {
 
     if (this.stage === "started") {
       this.sendStartGameMsg(client.ws, lastTurn);
+      this.queueAuthoritativePlayerView(client);
     }
     return true;
   }
@@ -1082,6 +1083,7 @@ export class GameServer {
         // Client is already connected, no auth required, send start game message if game has started
         if (this.stage === "started") {
           this.sendStartGameMsg(client.ws, clientMsg.lastTurn);
+          this.queueAuthoritativePlayerView(client);
         }
         break;
       }
@@ -1709,6 +1711,52 @@ export class GameServer {
       };
       client.ws.send(encodeServerMessage(message, this.zbinCtx));
     }
+  }
+
+  /**
+   * Re-send a fresh private server projection after a player reconnects.
+   * The send is serialized behind already committed turns, so the snapshot
+   * cannot race ahead of the authoritative simulation. The client may receive
+   * it before replaying its turns; its tick gate applies it once caught up.
+   */
+  private queueAuthoritativePlayerView(client: Client): void {
+    const ready = this.authoritativeSimulationReady;
+    if (ready === null || client.spectator) return;
+
+    this.authoritativeTurnChain = this.authoritativeTurnChain
+      .then(async () => {
+        const simulation = await ready;
+        if (
+          simulation === null ||
+          client.spectator ||
+          !this.clients.isConnected(client) ||
+          client.ws.readyState !== client.ws.OPEN ||
+          this.zbinCtx === undefined
+        ) {
+          return;
+        }
+
+        const projection = simulation
+          .buildPlayerViews()
+          .find((view) => view.clientID === client.clientID);
+        if (projection === undefined) return;
+
+        const message: ServerPlayerViewMessage = {
+          type: "player_view",
+          tick: projection.view.tick,
+          units: projection.view.units,
+          unitUpdates: projection.unitUpdates,
+          removedUnitIds: projection.removedUnitIds,
+        };
+        client.ws.send(encodeServerMessage(message, this.zbinCtx));
+      })
+      .catch((error: unknown) => {
+        this.log.error("failed to send authoritative reconnect view", {
+          gameID: this.id,
+          clientID: client.clientID,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
   }
 
   // Connected clients who will actually play (plus disconnected non-spectator

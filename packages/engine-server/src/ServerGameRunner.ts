@@ -6,14 +6,14 @@ import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
 import type { GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
 import type { Game } from "@openfront/engine/game/Game";
 import {
-  ServerVisibilityProjector,
-  type PrivatePlayerView,
-} from "./ServerVisibilityProjector";
-import {
   createGameRunner,
   createGameRunnerFromSnapshot,
   type GameRunner,
 } from "@openfront/engine/GameRunner";
+import {
+  ServerVisibilityProjector,
+  type PrivatePlayerView,
+} from "./ServerVisibilityProjector";
 
 /**
  * Server-side host for the existing deterministic simulation.
@@ -84,7 +84,9 @@ export class ServerGameRunner {
     return this.visibilityProjector.build(this.runner.game);
   }
 
-  forgetClient(clientID: import("@openfront/engine-api/Schemas").ClientID): void {
+  forgetClient(
+    clientID: import("@openfront/engine-api/Schemas").ClientID,
+  ): void {
     this.visibilityProjector.forgetClient(clientID);
   }
 

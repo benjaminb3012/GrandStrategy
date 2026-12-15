@@ -1,6 +1,10 @@
 import type { ClientID } from "@openfront/engine-api/Schemas";
 import type { Game } from "@openfront/engine/game/Game";
-import { ViewBuilder, type PlayerView, type UnitObservation } from "./ViewBuilder";
+import {
+  ViewBuilder,
+  type PlayerView,
+  type UnitObservation,
+} from "./ViewBuilder";
 import { VisibilityState } from "./VisibilityState";
 
 export interface PrivatePlayerView {
@@ -23,7 +27,9 @@ export class ServerVisibilityProjector {
 
   build(game: Game): PrivatePlayerView[] {
     const tick = game.ticks();
-    const liveUnits = game.units().filter((unit) => !unit.isMarkedForDeletion());
+    const liveUnits = game
+      .units()
+      .filter((unit) => !unit.isMarkedForDeletion());
     const liveUnitIds = new Set(liveUnits.map((unit) => unit.id()));
     const observations: UnitObservation[] = liveUnits.map((unit) => ({
       unitId: unit.id(),

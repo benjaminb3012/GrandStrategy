@@ -1,14 +1,10 @@
-import type { ClientID } from "@openfront/engine-api/Schemas";
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import type { ClientID } from "@openfront/engine-api/Schemas";
+import { ServerVisibilityProjector } from "@openfront/engine-server";
 import type { Game, Player, Unit } from "@openfront/engine/game/Game";
 import { describe, expect, it } from "vitest";
-import { ServerVisibilityProjector } from "@openfront/engine-server";
 
-function makeUnit(
-  id: number,
-  owner: Player,
-  tile: number,
-): Unit {
+function makeUnit(id: number, owner: Player, tile: number): Unit {
   return {
     id: () => id,
     owner: () => owner,
@@ -80,11 +76,13 @@ describe("server visibility projection", () => {
     enemyInTerritory = makeUnit(22, enemy, 10);
     units = [ownUnit, enemyInTerritory, enemyHidden];
     tick = 3;
-    expect(playerView().units.find((unit) => unit.unitId === 22)).toMatchObject({
-      tile: 10,
-      lastSeenTick: 3,
-      isCurrent: true,
-    });
+    expect(playerView().units.find((unit) => unit.unitId === 22)).toMatchObject(
+      {
+        tile: 10,
+        lastSeenTick: 3,
+        isCurrent: true,
+      },
+    );
 
     // A destroyed contact disappears instead of leaving a stale ghost.
     units = [ownUnit, enemyHidden];
@@ -105,7 +103,9 @@ describe("server visibility projection", () => {
 
     const views = new ServerVisibilityProjector().build(game);
     const firstView = views.find((v) => v.clientID === ("first" as ClientID))!;
-    const secondView = views.find((v) => v.clientID === ("second" as ClientID))!;
+    const secondView = views.find(
+      (v) => v.clientID === ("second" as ClientID),
+    )!;
 
     expect(firstView.view.units.map((u) => u.unitId)).toEqual([77]);
     expect(secondView.view.units).toEqual([]);

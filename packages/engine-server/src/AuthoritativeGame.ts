@@ -13,7 +13,9 @@ export interface ServerRunnerPort {
   snapshot(): Uint8Array;
   restoreFromSnapshot(snapshot: Uint8Array): Promise<void>;
   buildPlayerViews(): PrivatePlayerView[];
-  forgetClient(clientID: import("@openfront/engine-api/Schemas").ClientID): void;
+  forgetClient(
+    clientID: import("@openfront/engine-api/Schemas").ClientID,
+  ): void;
 }
 
 /**
@@ -94,12 +96,16 @@ export class AuthoritativeGame {
   /** Read the latest private unit projection for each authenticated player. */
   buildPlayerViews(): PrivatePlayerView[] {
     if (this.recovery.state() !== "ready") {
-      throw new Error("cannot build player views while simulation is not ready");
+      throw new Error(
+        "cannot build player views while simulation is not ready",
+      );
     }
     return this.runner.buildPlayerViews();
   }
 
-  forgetClient(clientID: import("@openfront/engine-api/Schemas").ClientID): void {
+  forgetClient(
+    clientID: import("@openfront/engine-api/Schemas").ClientID,
+  ): void {
     this.runner.forgetClient(clientID);
   }
 

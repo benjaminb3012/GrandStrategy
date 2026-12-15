@@ -228,9 +228,9 @@
       "mirv": "Huge explosion, only targets selected player",
       "missile_silo": "Used to launch nukes",
       "port": "Sends trade ships to generate gold",
+      "radar": "Extends your vision range across your territory",
       "sam_launcher": "Defends against incoming nukes",
-      "warship": "Captures trade ships, destroys ships and boats",
-      "radar": "Extends your vision range across your territory"
+      "warship": "Captures trade ships, destroys ships and boats"
     },
     "not_enough_money": "Not enough money",
     "requires": "Requires {unit}",
@@ -3908,9 +3908,9 @@
     "mirv": "MIRV",
     "missile_silo": "Missile Silo",
     "port": "Port",
+    "radar": "Radar",
     "sam_launcher": "SAM Launcher",
-    "warship": "Warship",
-    "radar": "Radar"
+    "warship": "Warship"
   },
   "update_available": {
     "desktop": "A new version of OpenFront is available. It will download in the background; reload from the update bar once it is ready.",

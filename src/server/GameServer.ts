@@ -53,6 +53,7 @@ import {
   ServerPongMessage,
   ServerPrestartMessageSchema,
   ServerRedirectMessage,
+  ServerPlayerViewMessage,
   ServerStartGameMessage,
   ServerTurnMessage,
   WireGameStartInfo,
@@ -1633,6 +1634,7 @@ export class GameServer {
           let executed = 0;
           while (simulation.pendingTurns() > 0 && executed < 2) {
             await simulation.executeNextTick();
+            this.publishPlayerViews(simulation.buildPlayerViews());
             executed++;
           }
 
@@ -1662,6 +1664,37 @@ export class GameServer {
           error: error instanceof Error ? error.message : String(error),
         });
       });
+  }
+
+  /**
+   * Send the server-built reconnaissance projection only to its matching
+   * authenticated player. This remains a shadow diagnostic stream: the
+   * existing turn protocol is still the gameplay source of truth.
+   */
+  private publishPlayerViews(
+    views: ReturnType<AuthoritativeGame["buildPlayerViews"]>,
+  ): void {
+    if (this.zbinCtx === undefined) return;
+
+    for (const projection of views) {
+      const client = this.clients.get(projection.clientID);
+      if (
+        client === undefined ||
+        client.spectator ||
+        !this.clients.isConnected(client) ||
+        client.ws.readyState !== client.ws.OPEN
+      ) {
+        continue;
+      }
+
+      const message: ServerPlayerViewMessage = {
+        type: "player_view",
+        tick: projection.view.tick,
+        units: projection.view.units,
+        removedUnitIds: projection.removedUnitIds,
+      };
+      client.ws.send(encodeServerMessage(message, this.zbinCtx));
+    }
   }
 
   // Connected clients who will actually play (plus disconnected non-spectator

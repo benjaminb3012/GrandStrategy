@@ -87,6 +87,7 @@ export class GameView implements GameLike {
   private _unitStates = new Map<number, import("../render/types").UnitState>();
   /** Last server-confirmed state for each currently visible contact. */
   private lastVisibleUnitUpdates = new Map<number, UnitUpdate>();
+  private lastVisibleUnitTicks = new Map<number, number>();
   /** smallID → team, for the renderer's relation matrix (team games). */
   private _teams = new Map<number, string>();
   private _teamClanTags: Map<Team, string | null> | null = null;
@@ -263,7 +264,7 @@ export class GameView implements GameLike {
    * remains enabled; it does not remove omniscient data from that worker.
    */
   public applyServerPlayerView(message: ServerPlayerViewMessage): boolean {
-    if (this.lastUpdate === null || message.tick !== this.lastUpdate.tick) {
+    if (this.lastUpdate === null || message.tick > this.lastUpdate.tick) {
       return false;
     }
 
@@ -279,21 +280,40 @@ export class GameView implements GameLike {
         this._units.delete(unitId);
         this._unitStates.delete(unitId);
         this.lastVisibleUnitUpdates.delete(unitId);
+        this.lastVisibleUnitTicks.delete(unitId);
         this.toDelete.delete(unitId);
         if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
         changed = true;
         continue;
       }
 
-      if (!contact.isCurrent) {
+      const ownUnit =
+        this._myPlayer !== null &&
+        contact.ownerSmallId === this._myPlayer.smallID();
+      const serverTickIsCurrent = message.tick === this.lastUpdate.tick;
+      const mustFreezeEnemy =
+        !ownUnit && (!contact.isCurrent || !serverTickIsCurrent);
+
+      if (!ownUnit && contact.lastSeenTick > (this.lastVisibleUnitTicks.get(unitId) ?? -1)) {
+        const lastSeen = unit.snapshotUpdate();
+        // Store the tile the server actually confirmed, not a possibly newer
+        // position produced by the omniscient local simulation.
+        lastSeen.pos = contact.tile;
+        lastSeen.lastPos = contact.tile;
+        this.lastVisibleUnitUpdates.set(unitId, lastSeen);
+        this.lastVisibleUnitTicks.set(unitId, contact.lastSeenTick);
+      }
+
+      if (mustFreezeEnemy) {
         const lastSeen = this.lastVisibleUnitUpdates.get(unitId);
         if (lastSeen === undefined) {
-          // A stale contact without a client-side last-seen snapshot is not
-          // safe to display. The client may have joined after detection.
+          // A stale contact without a local last-seen snapshot is not safe to
+          // display. The client may have joined after the original detection.
           this.unitGrid.removeUnit(unit);
           this.motion.unitRemoved(unitId);
           this._units.delete(unitId);
           this._unitStates.delete(unitId);
+          this.lastVisibleUnitTicks.delete(unitId);
           this.toDelete.delete(unitId);
           if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
           changed = true;
@@ -317,10 +337,10 @@ export class GameView implements GameLike {
         continue;
       }
 
-      // Keep a last-seen snapshot only for units the server confirms are
-      // currently detected. Motion can be reconciled to the trusted tile when
-      // local and server ticks drift slightly.
-      if (unit.tile() !== contact.tile) {
+      // While the view and local engine are on the same tick, use the live
+      // simulation state for currently detected enemies. Own units always
+      // remain live and are never frozen by the reconnaissance stream.
+      if (!ownUnit && unit.tile() !== contact.tile) {
         const current = unit.snapshotUpdate();
         this.unitGrid.removeUnit(unit);
         this.motion.unitRemoved(unitId);
@@ -334,12 +354,18 @@ export class GameView implements GameLike {
         if (unit.isActive()) this.unitGrid.addUnit(unit);
         if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
         changed = true;
+        const trusted = unit.snapshotUpdate();
+        trusted.pos = contact.tile;
+        trusted.lastPos = contact.tile;
+        this.lastVisibleUnitUpdates.set(unitId, trusted);
+      } else if (!ownUnit && contact.isCurrent) {
+        this.lastVisibleUnitUpdates.set(unitId, unit.snapshotUpdate());
       }
-      this.lastVisibleUnitUpdates.set(unitId, unit.snapshotUpdate());
     }
 
     for (const unitId of removed) {
       this.lastVisibleUnitUpdates.delete(unitId);
+      this.lastVisibleUnitTicks.delete(unitId);
     }
     if (changed) {
       this._unitsByOwnerStale = true;

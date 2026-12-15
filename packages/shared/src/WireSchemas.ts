@@ -677,7 +677,7 @@ export const ServerRedirectMessageSchema = z.object({
 const ServerUnitUpdateSchema = z.object({
   type: z.literal(GameUpdateType.Unit),
   unitType: z.nativeEnum(UnitType),
-  troops: z.number(),
+  troops: zb.uint(),
   id: zb.uint(),
   ownerID: zb.uint(),
   lastOwnerID: zb.uint().optional(),
@@ -699,7 +699,7 @@ const ServerUnitUpdateSchema = z.object({
   transportShipState: z
     .object({
       isRetreating: z.boolean(),
-      troops: z.number(),
+      troops: zb.uint(),
     })
     .optional(),
   nukeState: z

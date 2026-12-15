@@ -7,7 +7,10 @@ import {
   UnitType,
   WarshipState,
 } from "@openfront/engine-api/game/GameTypes";
-import { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
+import {
+  GameUpdateType,
+  UnitUpdate,
+} from "@openfront/engine-api/game/GameUpdates";
 import { UnitLike } from "@openfront/engine-api/game/ReadViews";
 import type { UnitState } from "../render/types";
 import { TrainType as RendererTrainType } from "../render/types";
@@ -71,6 +74,54 @@ export class UnitView implements UnitLike {
       return this.state.pos;
     }
     return this.lastPos[0];
+  }
+
+  /**
+   * Capture the last client-visible simulation state. Server visibility
+   * projections use this to freeze a contact at its last detected tick.
+   */
+  snapshotUpdate(): UnitUpdate {
+    const samUpgrade =
+      this.state.samUpgradeStartTick === null
+        ? undefined
+        : {
+            upgradeStartTick: this.state.samUpgradeStartTick,
+            startRange: this.state.samUpgradeStartRange ?? 0,
+            targetLevel: this.state.samUpgradeTargetLevel ?? 0,
+            duration: this.state.samUpgradeDuration ?? 0,
+          };
+
+    return {
+      type: GameUpdateType.Unit,
+      unitType: this.state.unitType as UnitType,
+      id: this.state.id,
+      troops: this.state.troops,
+      ownerID: this.state.ownerID,
+      lastOwnerID: this.state.lastOwnerID ?? undefined,
+      pos: this.state.pos,
+      lastPos: this.state.lastPos,
+      isActive: this.state.isActive,
+      reachedTarget: this.state.reachedTarget,
+      warshipState: this._warshipState
+        ? { ...this._warshipState }
+        : undefined,
+      transportShipState: this._transportShipState
+        ? { ...this._transportShipState }
+        : undefined,
+      nukeState: this._nukeState ? { ...this._nukeState } : undefined,
+      targetable: this.state.targetable,
+      markedForDeletion: this.state.markedForDeletion,
+      targetUnitId: this.state.targetUnitId ?? undefined,
+      targetTile: this.state.targetTile ?? undefined,
+      health: this.state.health ?? undefined,
+      underConstruction: this.state.underConstruction,
+      missileTimerQueue: [...this.state.missileTimerQueue],
+      level: this.state.level,
+      hasTrainStation: this.state.hasTrainStation,
+      trainType: numToTrainType(this.state.trainType ?? null),
+      loaded: this.state.loaded ?? undefined,
+      samUpgrade,
+    };
   }
 
   update(data: UnitUpdate) {

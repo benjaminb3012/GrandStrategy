@@ -1,6 +1,4 @@
-import {
-  AuthoritativeHashMonitor,
-} from "../../src/server/AuthoritativeHashMonitor";
+import { AuthoritativeHashMonitor } from "../../src/server/AuthoritativeHashMonitor";
 import { cid } from "../util/GameServerHarness";
 
 describe("AuthoritativeHashMonitor", () => {

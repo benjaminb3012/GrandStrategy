@@ -240,13 +240,23 @@ export class ServerVisibilityProjector {
         !this.hasSentFogSnapshot.has(clientID) ||
         fullSnapshotClientID === clientID;
       this.hasSentFogSnapshot.add(clientID);
+      const previousVisible = this.lastVisibleTiles.get(clientID) ?? new Set();
+      const visibleTileSet = new Set(visibleTiles);
+      const visibleTileDelta = fogSnapshot
+        ? visibleTiles
+        : visibleTiles.filter((tile) => !previousVisible.has(tile));
+      const hiddenTiles = fogSnapshot
+        ? []
+        : [...previousVisible].filter((tile) => !visibleTileSet.has(tile));
+      this.lastVisibleTiles.set(clientID, visibleTileSet);
 
       views.push({
         clientID,
         view,
         unitUpdates,
         removedUnitIds,
-        visibleTiles,
+        visibleTiles: visibleTileDelta,
+        hiddenTiles,
         exploredTiles: fogSnapshot
           ? visibility.exploredTiles()
           : newlyExploredTiles,

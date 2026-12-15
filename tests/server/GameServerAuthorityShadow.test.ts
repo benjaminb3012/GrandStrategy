@@ -42,6 +42,7 @@ function simulationDouble(
       return true;
     }),
     buildPlayerViews: vi.fn(buildPlayerViews),
+    takeUpdates: vi.fn(() => []),
     forgetClient: vi.fn(),
     recoveryState: vi.fn(() => "ready" as const),
   } as unknown as AuthoritativeGame;

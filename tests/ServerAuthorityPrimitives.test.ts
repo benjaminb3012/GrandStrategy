@@ -92,6 +92,7 @@ describe("authoritative game coordinator", () => {
       },
       buildPlayerViews: () => [],
       forgetClient: () => undefined,
+      takeUpdates: () => [],
     };
     return { runner, tick: () => ticks };
   }

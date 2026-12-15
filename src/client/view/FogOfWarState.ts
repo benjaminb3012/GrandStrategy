@@ -67,9 +67,10 @@ export class FogOfWarState {
         terrainChangedTiles.push(tile);
       }
     } else {
-      // Previously visible cells become remembered when they leave vision.
-      for (let tile = 0; tile < this.visibility.length; tile++) {
-        if (this.visibility[tile] === FogVisibility.Visible) {
+      // Only cells that crossed a vision boundary are sent each tick.
+      for (const tile of message.hiddenTiles) {
+        this.assertTile(tile);
+        if (this.visibility[tile] !== FogVisibility.Unexplored) {
           this.visibility[tile] = FogVisibility.Explored;
         }
       }

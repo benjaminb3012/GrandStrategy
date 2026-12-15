@@ -116,6 +116,9 @@ export class ServerGameRunner {
    * while the game host is suspended and no tick is executing.
    */
   async restoreFromSnapshot(snapshot: Uint8Array): Promise<void> {
+    // Discard any partial diffs emitted by the failed tick before restoring;
+    // they describe state that is no longer authoritative after rollback.
+    this.pendingUpdates.length = 0;
     this.failure = null;
     this.runner = await createGameRunnerFromSnapshot(
       this.gameStart,

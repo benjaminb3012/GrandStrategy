@@ -405,10 +405,14 @@ export class EngineConfig extends Config {
           ) {
             return 0n;
           }
-          const purchases = BigInt(
-            player.unitsConstructed(UnitType.Radar),
-          );
-          return (5_000n * 3n ** purchases) / 2n ** purchases;
+          const purchases = player.unitsConstructed(UnitType.Radar);
+          let numerator = 5_000n;
+          let denominator = 1n;
+          for (let i = 0; i < purchases; i++) {
+            numerator *= 3n;
+            denominator *= 2n;
+          }
+          return numerator / denominator;
         };
       case UnitType.TransportShip:
       case UnitType.Shell:

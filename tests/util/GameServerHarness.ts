@@ -191,6 +191,7 @@ export function makeGame(opts: GameOpts = {}): GameServer {
     // An empty replay queue, whatever other tests left in the real one.
     replayPending: () => 0,
     fetchTribes: vi.fn(async () => []),
+    serverSimulationMode: () => "off",
   };
   Object.assign(deps, opts.deps);
   return new GameServer(

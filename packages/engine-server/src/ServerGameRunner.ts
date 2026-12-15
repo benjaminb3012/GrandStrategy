@@ -10,6 +10,10 @@ import {
   createGameRunnerFromSnapshot,
   type GameRunner,
 } from "@openfront/engine/GameRunner";
+import {
+  ServerVisibilityProjector,
+  type PrivatePlayerView,
+} from "./ServerVisibilityProjector";
 
 /**
  * Server-side host for the existing deterministic simulation.
@@ -21,6 +25,7 @@ import {
 export class ServerGameRunner {
   private runner!: GameRunner;
   private failure: ErrorUpdate | null = null;
+  private readonly visibilityProjector = new ServerVisibilityProjector();
 
   private constructor(
     private readonly gameStart: GameStartInfo,
@@ -71,6 +76,18 @@ export class ServerGameRunner {
   get state(): Game {
     this.assertHealthy();
     return this.runner.game;
+  }
+
+  /** Build one unit-only view per authenticated player from trusted state. */
+  buildPlayerViews(): PrivatePlayerView[] {
+    this.assertHealthy();
+    return this.visibilityProjector.build(this.runner.game);
+  }
+
+  forgetClient(
+    clientID: import("@openfront/engine-api/Schemas").ClientID,
+  ): void {
+    this.visibilityProjector.forgetClient(clientID);
   }
 
   /** Snapshot is only valid between ticks; GameRunner enforces this invariant. */

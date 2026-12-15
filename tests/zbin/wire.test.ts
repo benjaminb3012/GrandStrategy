@@ -7,6 +7,7 @@ import {
   GameType,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import {
   ADMIN_BOT_CLIENT_ID,
   GameConfig,
@@ -233,6 +234,63 @@ const SERVER_MESSAGES: ServerMessage[] = [
   },
   { type: "new_lobby", gameID: "nEwL0bby" },
   { type: "pong", sentAt: 12345 },
+  {
+    type: "player_view",
+    tick: 12,
+    units: [
+      {
+        unitId: 7,
+        ownerSmallId: 2,
+        unitType: "TransportShip",
+        tile: 987,
+        lastSeenTick: 12,
+        isCurrent: true,
+      },
+      {
+        unitId: 8,
+        ownerSmallId: 3,
+        unitType: "Warship",
+        tile: 654,
+        lastSeenTick: 9,
+        isCurrent: false,
+      },
+    ],
+    removedUnitIds: [4],
+    unitUpdates: [
+      {
+        type: GameUpdateType.Unit,
+        unitType: UnitType.TransportShip,
+        troops: 100,
+        id: 7,
+        ownerID: 2,
+        pos: 987,
+        lastPos: 986,
+        isActive: true,
+        reachedTarget: false,
+        targetable: true,
+        markedForDeletion: false,
+        missileTimerQueue: [],
+        level: 1,
+        hasTrainStation: false,
+      },
+      {
+        type: GameUpdateType.Unit,
+        unitType: UnitType.Warship,
+        troops: 80,
+        id: 8,
+        ownerID: 3,
+        pos: 654,
+        lastPos: 654,
+        isActive: true,
+        reachedTarget: false,
+        targetable: true,
+        markedForDeletion: false,
+        missileTimerQueue: [],
+        level: 2,
+        hasTrainStation: false,
+      },
+    ],
+  },
 ];
 
 const TOKEN = "3f1b8c8e-4a2f-4a0e-9d5e-6f2a1b3c4d5e";

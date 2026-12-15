@@ -35,6 +35,7 @@ import { TerrainMapData } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "@openfront/engine-lib/game/TerraNulliusImpl";
 import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
+import type { ServerPlayerViewMessage } from "@openfront/shared/WireSchemas";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
 import { extractAttackRings } from "../render/frame/derive/AttackRings";
@@ -84,6 +85,9 @@ export class GameView implements GameLike {
     import("../render/types").PlayerState
   >();
   private _unitStates = new Map<number, import("../render/types").UnitState>();
+  /** Last server-confirmed state for each currently visible contact. */
+  private lastVisibleUnitUpdates = new Map<number, UnitUpdate>();
+  private lastVisibleUnitTicks = new Map<number, number>();
   /** smallID → team, for the renderer's relation matrix (team games). */
   private _teams = new Map<number, string>();
   private _teamClanTags: Map<Team, string | null> | null = null;
@@ -251,6 +255,130 @@ export class GameView implements GameLike {
 
   public isCatchingUp(): boolean {
     return (this.lastUpdate?.pendingTurns ?? 0) > 1;
+  }
+
+  /**
+   * Apply the private server visibility projection to the rendered view.
+   *
+   * This is a presentation filter only while the local deterministic worker
+   * remains enabled; it does not remove omniscient data from that worker.
+   */
+  public applyServerPlayerView(message: ServerPlayerViewMessage): boolean {
+    if (this.lastUpdate === null || message.tick > this.lastUpdate.tick) {
+      return false;
+    }
+
+    const contacts = new Map(message.units.map((unit) => [unit.unitId, unit]));
+    const updates = new Map(message.unitUpdates.map((unit) => [unit.id, unit]));
+    const removed = new Set(message.removedUnitIds);
+    const serverTickIsCurrent = message.tick === this.lastUpdate.tick;
+    let changed = false;
+    let ownerIndexChanged = false;
+
+    for (const [unitId, unit] of this._units) {
+      const contact = contacts.get(unitId);
+      const serverUpdate = updates.get(unitId);
+      if (
+        contact === undefined ||
+        removed.has(unitId) ||
+        serverUpdate === undefined
+      ) {
+        this.unitGrid.removeUnit(unit);
+        this.motion.unitRemoved(unitId);
+        this._units.delete(unitId);
+        this._unitStates.delete(unitId);
+        ownerIndexChanged = true;
+        this.lastVisibleUnitUpdates.delete(unitId);
+        this.lastVisibleUnitTicks.delete(unitId);
+        this.toDelete.delete(unitId);
+        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
+        changed = true;
+        continue;
+      }
+
+      const ownUnit =
+        this._myPlayer !== null &&
+        contact.ownerSmallId === this._myPlayer.smallID();
+
+      // Own units stay responsive to local input while a server frame is in
+      // flight. Enemy units are never allowed to advance beyond their latest
+      // server-confirmed observation.
+      if (ownUnit && !serverTickIsCurrent) continue;
+
+      const mustFreezeEnemy =
+        !ownUnit && (!contact.isCurrent || !serverTickIsCurrent);
+      const desired: UnitUpdate = mustFreezeEnemy
+        ? {
+            ...serverUpdate,
+            pos: contact.tile,
+            lastPos: contact.tile,
+            targetTile: undefined,
+            targetUnitId: undefined,
+            missileTimerQueue: [...serverUpdate.missileTimerQueue],
+            nukeState: serverUpdate.nukeState
+              ? {
+                  targetedBySam: serverUpdate.nukeState.targetedBySam,
+                  waitTicks: serverUpdate.nukeState.waitTicks,
+                }
+              : undefined,
+            warshipState: serverUpdate.warshipState
+              ? {
+                  ...serverUpdate.warshipState,
+                  patrolTile: undefined,
+                  retreatPort: undefined,
+                  isInCombat: false,
+                }
+              : undefined,
+          }
+        : serverUpdate;
+
+      if (!ownUnit) {
+        this.lastVisibleUnitUpdates.set(unitId, {
+          ...serverUpdate,
+          missileTimerQueue: [...serverUpdate.missileTimerQueue],
+          pos: contact.tile,
+          lastPos: contact.tile,
+        });
+        this.lastVisibleUnitTicks.set(unitId, contact.lastSeenTick);
+      }
+
+      const tileChanged = unit.tile() !== desired.pos;
+      const ownerChanged = unit.state.ownerID !== desired.ownerID;
+      const activeChanged = unit.isActive() !== desired.isActive;
+      const needsReindex = tileChanged || ownerChanged || activeChanged;
+
+      if (needsReindex) this.unitGrid.removeUnit(unit);
+      // Enemy movement plans are deliberately not trusted from the local
+      // worker. The server update supplies the last known tile and step.
+      if (!ownUnit) this.motion.unitRemoved(unitId);
+      unit.update(desired);
+      changed = true;
+      if (ownerChanged) ownerIndexChanged = true;
+      if (mustFreezeEnemy) {
+        unit.state.pos = contact.tile;
+        unit.state.lastPos = contact.tile;
+        unit.lastPos.length = 0;
+        unit.lastPos.push(contact.tile);
+      }
+      if (needsReindex && unit.isActive()) this.unitGrid.addUnit(unit);
+      if (tileChanged || ownerChanged) {
+        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
+        changed = true;
+      }
+    }
+
+    for (const unitId of removed) {
+      this.lastVisibleUnitUpdates.delete(unitId);
+      this.lastVisibleUnitTicks.delete(unitId);
+    }
+    if (changed) {
+      if (ownerIndexChanged) this._unitsByOwnerStale = true;
+      const frame = this._frame as {
+        -readonly [K in keyof FrameData]: FrameData[K];
+      };
+      frame.structuresDirty = this._structuresDirty;
+    }
+    return true;
   }
 
   public update(gu: GameUpdateViewData) {

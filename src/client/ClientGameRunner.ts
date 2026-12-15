@@ -31,6 +31,7 @@ import {
   LobbyInfoEvent,
   PlayerCosmeticRefs,
   ServerMessage,
+  ServerPlayerViewMessage,
   WireGameStartInfo,
 } from "@openfront/shared/WireSchemas";
 import { html, render as litRender } from "lit";
@@ -1197,6 +1198,8 @@ export class ClientGameRunner {
   private eventUnsubscribers: Array<() => void> = [];
 
   private lastTickReceiveTime: number = 0;
+  private lastServerPlayerViewTick: number | null = null;
+  private latestServerPlayerView: ServerPlayerViewMessage | null = null;
   private currentTickDelay: number | undefined = undefined;
   private healthTimer: ReturnType<typeof setInterval> | null = null;
   private healthPaused = false;
@@ -1330,6 +1333,12 @@ export class ClientGameRunner {
         this.eventBus.emit(new SendHashEvent(hu.tick, hu.hash));
       });
       this.gameView.update(gu);
+      if (
+        this.latestServerPlayerView !== null &&
+        this.latestServerPlayerView.tick <= gu.tick
+      ) {
+        this.applyServerPlayerView(this.latestServerPlayerView);
+      }
       const pauseUpdates = gu.updates[GameUpdateType.GamePaused];
       if (pauseUpdates?.length) {
         this.healthPaused = pauseUpdates[pauseUpdates.length - 1].paused;
@@ -1413,6 +1422,11 @@ export class ClientGameRunner {
           this.worker.sendTurn(turn);
           this.turnsSeen++;
         }
+      }
+      if (message.type === "player_view") {
+        this.lastServerPlayerViewTick = message.tick;
+        this.latestServerPlayerView = message;
+        this.applyServerPlayerView(message);
       }
       if (message.type === "desync") {
         if (this.lobby.gameStartInfo === undefined) {
@@ -1503,6 +1517,25 @@ export class ClientGameRunner {
     console.log("sending join game");
     // Rejoin game from the start so we don't miss any turns.
     void this.transport.rejoinGame(0);
+  }
+
+  /**
+   * Apply a server projection only at the matching local tick. The projection
+   * is currently a presentation filter; the local worker still holds the full
+   * deterministic simulation until the authoritative update/query protocol is
+   * complete.
+   */
+  private applyServerPlayerView(message: ServerPlayerViewMessage): void {
+    const localTick = this.gameView.ticks();
+    // A view that is ahead waits for the worker. An older view is still
+    // reapplied after every local tick so omniscient local movement cannot
+    // make an undetected contact reappear between server messages.
+    if (message.tick > localTick) return;
+
+    if (this.gameView.applyServerPlayerView(message)) {
+      this.webglBuilder?.update(this.gameView);
+      this.renderer.tick();
+    }
   }
 
   // Flash the tab while the player still has to pick a spawn and has switched

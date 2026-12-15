@@ -5,6 +5,8 @@ export { RecoveryManager } from "./RecoveryManager";
 export { VisibilityState } from "./VisibilityState";
 export type { KnownContact } from "./VisibilityState";
 export { ViewBuilder } from "./ViewBuilder";
+export { ServerVisibilityProjector } from "./ServerVisibilityProjector";
+export type { PrivatePlayerView } from "./ServerVisibilityProjector";
 export type {
   PlayerView,
   PlayerUnitView,

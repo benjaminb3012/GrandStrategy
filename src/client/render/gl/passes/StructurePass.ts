@@ -37,7 +37,7 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import structureFragSrc from "../shaders/structure/structure.frag.glsl?raw";
 import structureVertSrc from "../shaders/structure/structure.vert.glsl?raw";
 
-const iconAtlasUrl = assetUrl("atlases/icon-atlas.png");
+const iconAtlasUrl = assetUrl("atlases/structure-atlas.svg");
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -54,6 +54,7 @@ const STRUCTURE_ORDER = [
   UT_DEFENSE_POST,
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
+  UT_RADAR,
 ] as const;
 
 const ATLAS_COLS = STRUCTURE_ORDER.length;
@@ -150,11 +151,6 @@ export class StructurePass {
         this.typeToAtlasCol.set(header.unitTypes[i], col);
       }
     }
-    // Until the structure atlas is regenerated with a dedicated radar sprite,
-    // keep the radar visible using the existing factory structure glyph.
-    const factoryCol = this.typeToAtlasCol.get(UT_FACTORY);
-    if (factoryCol !== undefined) this.typeToAtlasCol.set(UT_RADAR, factoryCol);
-
     // Compile shaders
     this.program = createProgram(
       gl,

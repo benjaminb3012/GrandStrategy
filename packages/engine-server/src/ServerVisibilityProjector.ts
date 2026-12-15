@@ -10,6 +10,8 @@ import { VisibilityState } from "./VisibilityState";
 export interface PrivatePlayerView {
   clientID: ClientID;
   view: PlayerView;
+  /** Units previously sent to this client that have since been destroyed. */
+  removedUnitIds: number[];
 }
 
 /**
@@ -24,6 +26,7 @@ export interface PrivatePlayerView {
 export class ServerVisibilityProjector {
   private readonly visibilityByClient = new Map<ClientID, VisibilityState>();
   private readonly viewBuilder = new ViewBuilder();
+  private readonly lastSentUnitIds = new Map<ClientID, Set<number>>();
 
   build(game: Game): PrivatePlayerView[] {
     const tick = game.ticks();
@@ -63,14 +66,23 @@ export class ServerVisibilityProjector {
         });
       }
 
+      const view = this.viewBuilder.buildUnits(
+        tick,
+        player.smallID(),
+        observations,
+        visibility,
+      );
+      const nextUnitIds = new Set(view.units.map((unit) => unit.unitId));
+      const previousUnitIds = this.lastSentUnitIds.get(clientID) ?? new Set();
+      const removedUnitIds = [...previousUnitIds].filter(
+        (unitId) => !nextUnitIds.has(unitId),
+      );
+      this.lastSentUnitIds.set(clientID, nextUnitIds);
+
       views.push({
         clientID,
-        view: this.viewBuilder.buildUnits(
-          tick,
-          player.smallID(),
-          observations,
-          visibility,
-        ),
+        view,
+        removedUnitIds,
       });
     }
 
@@ -79,9 +91,11 @@ export class ServerVisibilityProjector {
 
   forgetClient(clientID: ClientID): void {
     this.visibilityByClient.delete(clientID);
+    this.lastSentUnitIds.delete(clientID);
   }
 
   clear(): void {
     this.visibilityByClient.clear();
+    this.lastSentUnitIds.clear();
   }
 }

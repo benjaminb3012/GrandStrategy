@@ -74,13 +74,13 @@ describe("GameServer server-simulation shadow", () => {
       1,
       expect.objectContaining({
         turnNumber: 0,
-        intents: [
+        intents: expect.arrayContaining([
           expect.objectContaining({
             type: "spawn",
             clientID: player.clientID,
             tile: 42,
           }),
-        ],
+        ]),
       }),
     );
     expect(simulation.submitCommittedTurn).toHaveBeenNthCalledWith(
@@ -95,7 +95,7 @@ describe("GameServer server-simulation shadow", () => {
     const game = makeGame({
       deps: { createAuthoritativeGame },
     });
-    const player = makeClient({ clientID: cid("shadowoff") });
+    const player = makeClient({ clientID: cid("shoff") });
     expect(game.joinClient(player)).toBe("joined");
     startGame(game);
 

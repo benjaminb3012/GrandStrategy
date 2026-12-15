@@ -4,8 +4,8 @@ import {
   type GameMapId,
   GameMapSize,
 } from "@openfront/engine-api/game/GameTypes";
-import { MapManifestSchema } from "@openfront/engine-api/game/MapManifest";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
+import { MapManifestSchema } from "@openfront/engine-api/game/MapManifest";
 
 /**
  * Loads stock map binaries and manifests in Node without importing the
@@ -29,22 +29,32 @@ export async function loadServerMapFiles(
     if (root.protocol !== "https:" && root.protocol !== "http:") {
       throw new Error("unsupported protocol");
     }
-    mapsRoot = new URL("maps/", root.href.endsWith("/") ? root : new URL(`${root.href}/`));
+    mapsRoot = new URL(
+      "maps/",
+      root.href.endsWith("/") ? root : new URL(`${root.href}/`),
+    );
   } catch {
-    throw new Error("server map asset root must be an absolute HTTP or HTTPS URL");
+    throw new Error(
+      "server map asset root must be an absolute HTTP or HTTPS URL",
+    );
   }
 
-  const mapKey = Object.entries(GameMapType).find(([, value]) => value === map)?.[0];
+  const mapKey = Object.entries(GameMapType).find(
+    ([, value]) => value === map,
+  )?.[0];
   if (!mapKey) {
     throw new Error(`unknown stock map: ${map}`);
   }
   const mapDirectory = mapKey.toLowerCase();
-  const url = (file: string) => new URL(`${mapDirectory}/${file}`, mapsRoot).href;
+  const url = (file: string) =>
+    new URL(`${mapDirectory}/${file}`, mapsRoot).href;
 
   const fetchBytes = async (file: string): Promise<Uint8Array> => {
     const response = await fetch(url(file));
     if (!response.ok) {
-      throw new Error(`failed to load map file ${file}: HTTP ${response.status}`);
+      throw new Error(
+        `failed to load map file ${file}: HTTP ${response.status}`,
+      );
     }
     return new Uint8Array(await response.arrayBuffer());
   };

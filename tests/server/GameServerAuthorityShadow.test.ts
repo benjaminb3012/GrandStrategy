@@ -34,6 +34,15 @@ function simulationDouble(
     };
     unitUpdates: UnitUpdate[];
     removedUnitIds: number[];
+    visibleTiles?: number[];
+    hiddenTiles?: number[];
+    exploredTiles?: number[];
+    tileStateUpdates?: Array<{
+      tile: number;
+      state: number;
+      terrainByte: number;
+    }>;
+    fogSnapshot?: boolean;
   }> = () => [],
   takeUpdates: () => GameUpdateViewData[] = () => [],
 ) {
@@ -47,7 +56,16 @@ function simulationDouble(
       pending--;
       return true;
     }),
-    buildPlayerViews: vi.fn(buildPlayerViews),
+    buildPlayerViews: vi.fn(() =>
+      buildPlayerViews().map((projection) => ({
+        ...projection,
+        visibleTiles: projection.visibleTiles ?? [],
+        hiddenTiles: projection.hiddenTiles ?? [],
+        exploredTiles: projection.exploredTiles ?? [],
+        tileStateUpdates: projection.tileStateUpdates ?? [],
+        fogSnapshot: projection.fogSnapshot ?? true,
+      })),
+    ),
     takeUpdates: vi.fn(takeUpdates),
     forgetClient: vi.fn(),
     recoveryState: vi.fn(() => "ready" as const),
@@ -231,6 +249,11 @@ describe("GameServer server-simulation shadow", () => {
       type: "player_view",
       tick: 1,
       units: [expect.objectContaining({ unitId: 101, tile: 11 })],
+      visibleTiles: [],
+      hiddenTiles: [],
+      exploredTiles: [],
+      tileStateUpdates: [],
+      fogSnapshot: true,
     });
     expect(bView).toMatchObject({
       type: "player_view",
@@ -287,7 +310,16 @@ describe("GameServer server-simulation shadow", () => {
     const ctx = createGameWireContext([{ clientID: player.clientID }]);
     const messages = reconnectedWs.sent(ctx);
     expect(messages).toContainEqual(
-      expect.objectContaining({ type: "player_view", tick: 7, units: [] }),
+      expect.objectContaining({
+        type: "player_view",
+        tick: 7,
+        units: [],
+        visibleTiles: [],
+        hiddenTiles: [],
+        exploredTiles: [],
+        tileStateUpdates: [],
+        fogSnapshot: true,
+      }),
     );
     expect(simulation.buildPlayerViews).toHaveBeenCalled();
   });

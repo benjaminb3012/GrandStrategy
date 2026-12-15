@@ -184,7 +184,7 @@ describe("GameServer server-simulation shadow", () => {
             isActive: true,
             reachedTarget: false,
             targetable: true,
-            markedForDeletion: false,
+            markedForDeletion: false as const,
             missileTimerQueue: [],
             level: 2,
             hasTrainStation: false,

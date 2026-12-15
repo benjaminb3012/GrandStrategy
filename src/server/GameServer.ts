@@ -25,6 +25,7 @@ import { adjustForTeams } from "@openfront/engine-lib/game/TeamAssignment";
 import {
   AuthoritativeGame,
   loadServerMapFiles,
+  SpectatorView,
 } from "@openfront/engine-server";
 import { isAdminRole } from "@openfront/shared/ApiSchemas";
 import { CloseCode, CloseReason } from "@openfront/shared/CloseCodes";
@@ -266,6 +267,9 @@ export class GameServer {
 
   private turns: Turn[] = [];
   private intents: StampedIntent[] = [];
+  // Spectators receive the public turn stream two committed turns late.
+  private readonly delayedSpectatorTurns = new SpectatorView<Turn>(2);
+  private lastSpectatorReleasedTurn = -1;
   // Who joined, who is connected, and the per-account reconnect, admission
   // and kick flags (see Roster.ts). The join policy stays here.
   private readonly clients = new Roster();
@@ -2077,7 +2081,9 @@ export class GameServer {
         encodeServerMessage(
           {
             type: "start",
-            turns: this.turns.slice(lastTurn),
+            turns: client.spectator
+              ? this.turns.slice(lastTurn, this.lastSpectatorReleasedTurn + 1)
+              : this.turns.slice(lastTurn),
             gameStartInfo: this.names.startInfoFor(
               client.clientID,
               isAdminRole(client.role),
@@ -2112,6 +2118,7 @@ export class GameServer {
       intents: this.intents,
     };
     this.turns.push(pastTurn);
+    this.delayedSpectatorTurns.enqueue(pastTurn.turnNumber, pastTurn);
     this.intents = [];
     this.gatekeeper.turnCommitted(
       pastTurn.turnNumber,
@@ -2130,8 +2137,27 @@ export class GameServer {
       } satisfies ServerTurnMessage,
       this.zbinCtx,
     );
+    const releasedSpectatorTurns = this.delayedSpectatorTurns.release(
+      pastTurn.turnNumber,
+    );
+    if (releasedSpectatorTurns.length > 0) {
+      this.lastSpectatorReleasedTurn =
+        releasedSpectatorTurns[releasedSpectatorTurns.length - 1].tick;
+    }
+    const spectatorMessages = releasedSpectatorTurns.map(({ view }) =>
+      encodeServerMessage(
+        {
+          type: "turn",
+          turn: view,
+        } satisfies ServerTurnMessage,
+        this.zbinCtx,
+      ),
+    );
     this.clients.active().forEach((c) => {
-      if (c.ws.readyState === c.ws.OPEN) {
+      if (c.ws.readyState !== c.ws.OPEN) return;
+      if (c.spectator) {
+        spectatorMessages.forEach((spectatorMsg) => c.ws.send(spectatorMsg));
+      } else {
         c.ws.send(msg);
       }
     });

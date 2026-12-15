@@ -1,5 +1,8 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
-import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
+import type {
+  GameUpdateViewData,
+  UnitUpdate,
+} from "@openfront/engine-api/game/GameUpdates";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import type { Turn } from "@openfront/engine-api/Schemas";
 import type { AuthoritativeGame } from "@openfront/engine-server";
@@ -10,6 +13,7 @@ import {
   makeClient,
   makeGame,
   makeMockWs,
+  mockLogger,
   mockWsOf,
   startGame,
 } from "../util/GameServerHarness";
@@ -31,6 +35,7 @@ function simulationDouble(
     unitUpdates: UnitUpdate[];
     removedUnitIds: number[];
   }> = () => [],
+  takeUpdates: () => GameUpdateViewData[] = () => [],
 ) {
   let pending = 0;
   return {
@@ -43,7 +48,7 @@ function simulationDouble(
       return true;
     }),
     buildPlayerViews: vi.fn(buildPlayerViews),
-    takeUpdates: vi.fn(() => []),
+    takeUpdates: vi.fn(takeUpdates),
     forgetClient: vi.fn(),
     recoveryState: vi.fn(() => "ready" as const),
   } as unknown as AuthoritativeGame;
@@ -285,6 +290,62 @@ describe("GameServer server-simulation shadow", () => {
       expect.objectContaining({ type: "player_view", tick: 7, units: [] }),
     );
     expect(simulation.buildPlayerViews).toHaveBeenCalled();
+  });
+
+  it("compares client hashes with the authoritative shadow without marking clients desynced", async () => {
+    const log = mockLogger();
+    const player = makeClient({ clientID: cid("hashcl") });
+    const authoritativeBatch = {
+      tick: 0,
+      updates: {
+        [GameUpdateType.Hash]: [
+          { type: GameUpdateType.Hash, tick: 0, hash: 12345 },
+        ],
+      },
+      packedTileUpdates: new Uint32Array(),
+    } as unknown as GameUpdateViewData;
+    const simulation = simulationDouble(
+      () => [],
+      () => [authoritativeBatch],
+    );
+    const game = makeGame({
+      log,
+      deps: {
+        serverSimulationMode: () => "shadow",
+        createAuthoritativeGame: async () => simulation,
+      },
+    });
+
+    expect(game.joinClient(player)).toBe("joined");
+    startGame(game);
+
+    // The client reports first; the server's shadow digest is produced on tick.
+    await mockWsOf(player).emit({
+      type: "hash",
+      turnNumber: 0,
+      hash: 54321,
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(log.warn).toHaveBeenCalledWith(
+      "client state differs from authoritative shadow",
+      expect.objectContaining({
+        gameID: expect.any(String),
+        clientID: player.clientID,
+        tick: 0,
+        authoritativeHash: 12345,
+        clientHash: 54321,
+      }),
+    );
+    expect(game.numDesyncedClients()).toBe(0);
+
+    const context = createGameWireContext([{ clientID: player.clientID }]);
+    expect(
+      mockWsOf(player)
+        .sent(context)
+        .some((message) => message.type === "desync"),
+    ).toBe(false);
   });
 
   it("does not initialize a shadow engine unless the rollout mode is enabled", () => {

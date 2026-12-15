@@ -6,6 +6,7 @@ import {
   HumansVsNations,
   RankedType,
 } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import {
   AllPlayersStats,
   ClientID,
@@ -70,6 +71,10 @@ import { Logger } from "winston";
 import WebSocket from "ws";
 import { z } from "zod";
 import { archive, finalizeGameRecord } from "./Archive";
+import {
+  AuthoritativeHashMonitor,
+  type AuthoritativeHashMismatch,
+} from "./AuthoritativeHashMonitor";
 import {
   clanOverflowApplies,
   countSeated,
@@ -301,6 +306,7 @@ export class GameServer {
   private authoritativeSimulationReady: Promise<AuthoritativeGame | null> | null =
     null;
   private authoritativeTurnChain: Promise<void> = Promise.resolve();
+  private readonly authoritativeHashMonitor = new AuthoritativeHashMonitor();
 
   private lastPingUpdate = 0;
 
@@ -1123,6 +1129,14 @@ export class GameServer {
       }
       case "hash": {
         client.hashes.set(clientMsg.turnNumber, clientMsg.hash);
+        const mismatch = this.authoritativeHashMonitor.recordClientHash(
+          client.clientID,
+          clientMsg.turnNumber,
+          clientMsg.hash,
+        );
+        if (mismatch !== null) {
+          this.logAuthoritativeHashMismatch(mismatch);
+        }
         break;
       }
       case "spectate": {
@@ -1643,11 +1657,33 @@ export class GameServer {
             // keeps the shadow rollout memory-bounded and prevents accidental
             // disclosure of hidden map or player state.
             const pendingEngineUpdates = simulation.takeUpdates();
+            for (const update of pendingEngineUpdates) {
+              const hashUpdates = update.updates[GameUpdateType.Hash] ?? [];
+              for (const hashUpdate of hashUpdates) {
+                const mismatches =
+                  this.authoritativeHashMonitor.recordServerHash(
+                    hashUpdate.tick,
+                    hashUpdate.hash,
+                    this.clients.active().map((activeClient) => ({
+                      clientID: activeClient.clientID,
+                      hashes: activeClient.hashes,
+                    })),
+                  );
+                for (const mismatch of mismatches) {
+                  this.logAuthoritativeHashMismatch(mismatch);
+                }
+              }
+            }
             if (pendingEngineUpdates.length > 0) {
               this.log.debug("drained authoritative engine updates", {
                 gameID: this.id,
                 turnNumber: turn.turnNumber,
                 batches: pendingEngineUpdates.length,
+                hashChecks: pendingEngineUpdates.reduce(
+                  (count, update) =>
+                    count + (update.updates[GameUpdateType.Hash]?.length ?? 0),
+                  0,
+                ),
               });
             }
             executed++;
@@ -1679,6 +1715,18 @@ export class GameServer {
           error: error instanceof Error ? error.message : String(error),
         });
       });
+  }
+
+  private logAuthoritativeHashMismatch(
+    mismatch: AuthoritativeHashMismatch,
+  ): void {
+    this.log.warn("client state differs from authoritative shadow", {
+      gameID: this.id,
+      clientID: mismatch.clientID,
+      tick: mismatch.tick,
+      authoritativeHash: mismatch.authoritativeHash,
+      clientHash: mismatch.clientHash,
+    });
   }
 
   /**

@@ -94,9 +94,19 @@ export class ServerGameRunner {
   }
 
   /** Build one private fog/unit view per authenticated player. */
-  buildPlayerViews(fullSnapshotClientID?: import("@openfront/engine-api/Schemas").ClientID): PrivatePlayerView[] {
+  buildPlayerViews(
+    fullSnapshotClientID?: import("@openfront/engine-api/Schemas").ClientID,
+  ): PrivatePlayerView[] {
     this.assertHealthy();
-    return this.visibilityProjector.build(this.runner.game, fullSnapshotClientID);
+    return this.visibilityProjector.build(
+      this.runner.game,
+      fullSnapshotClientID === undefined
+        ? {}
+        : {
+            onlyClientID: fullSnapshotClientID,
+            fullSnapshotClientID,
+          },
+    );
   }
 
   forgetClient(

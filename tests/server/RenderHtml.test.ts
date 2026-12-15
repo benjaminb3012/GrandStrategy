@@ -390,7 +390,7 @@ describe("RenderHtml environment-only render", () => {
     expect(config.serverHost).toBe("blue.openfront.io");
   });
 
-  it("renders valid Schema.org VideoGame JSON-LD", async () => {
+  it("renders the FlockosWars brand as valid Schema.org VideoGame JSON-LD", async () => {
     const html = await renderHtmlContent(REAL_TEMPLATE);
     const match = html.match(
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,

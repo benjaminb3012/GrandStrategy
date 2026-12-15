@@ -275,11 +275,7 @@ describe("GameServer server-simulation shadow", () => {
 
     const reconnectedWs = makeMockWs();
     expect(
-      game.rejoinClient(
-        reconnectedWs as any,
-        player.persistentID,
-        0,
-      ),
+      game.rejoinClient(reconnectedWs as any, player.persistentID, 0),
     ).toBe(true);
     await vi.advanceTimersByTimeAsync(0);
 

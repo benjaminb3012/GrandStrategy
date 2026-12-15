@@ -1635,6 +1635,19 @@ export class GameServer {
           while (simulation.pendingTurns() > 0 && executed < 2) {
             await simulation.executeNextTick();
             this.publishPlayerViews(simulation.buildPlayerViews());
+
+            // Until the complete per-player tile/player/event projector is
+            // available, drain but never forward omniscient engine diffs. This
+            // keeps the shadow rollout memory-bounded and prevents accidental
+            // disclosure of hidden map or player state.
+            const pendingEngineUpdates = simulation.takeUpdates();
+            if (pendingEngineUpdates.length > 0) {
+              this.log.debug("drained authoritative engine updates", {
+                gameID: this.id,
+                turnNumber: turn.turnNumber,
+                batches: pendingEngineUpdates.length,
+              });
+            }
             executed++;
           }
 

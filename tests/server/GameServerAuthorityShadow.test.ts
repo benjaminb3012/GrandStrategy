@@ -42,6 +42,7 @@ function simulationDouble(
       return true;
     }),
     buildPlayerViews: vi.fn(buildPlayerViews),
+    takeUpdates: vi.fn(() => []),
     forgetClient: vi.fn(),
     recoveryState: vi.fn(() => "ready" as const),
   } as unknown as AuthoritativeGame;
@@ -112,6 +113,7 @@ describe("GameServer server-simulation shadow", () => {
       expect.objectContaining({ turnNumber: 1, intents: [] }),
     );
     expect(simulation.executeNextTick).toHaveBeenCalledTimes(2);
+    expect(simulation.takeUpdates).toHaveBeenCalledTimes(2);
   });
 
   it("sends each shadow visibility view only to its matching active player", async () => {

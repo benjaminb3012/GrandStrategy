@@ -1637,6 +1637,7 @@ export class ClientGameRunner {
     }
     console.log(`clicked cell ${cell}`);
     const tile = this.gameView.ref(cell.x, cell.y);
+    if (!this.gameView.canSeeTile(tile)) return;
     if (
       this.gameView.isLand(tile) &&
       !this.gameView.hasOwner(tile) &&
@@ -1688,6 +1689,7 @@ export class ClientGameRunner {
     }
 
     const tile = this.gameView.ref(cell.x, cell.y);
+    if (!this.gameView.canSeeTile(tile)) return;
 
     if (this.myPlayer === null) {
       if (!this.clientID) return;
@@ -1976,7 +1978,13 @@ export class ClientGameRunner {
   // under the cursor (a keybind).
   private actionTile(tile: TileRef | undefined): TileRef | null {
     if (tile === undefined) return this.getTileUnderCursor();
-    if (!this.isActive || this.gameView.inSpawnPhase()) return null;
+    if (
+      !this.isActive ||
+      this.gameView.inSpawnPhase() ||
+      !this.gameView.canSeeTile(tile)
+    ) {
+      return null;
+    }
     return tile;
   }
 
@@ -1994,7 +2002,8 @@ export class ClientGameRunner {
     if (!this.gameView.isValidCoord(cell.x, cell.y)) {
       return null;
     }
-    return this.gameView.ref(cell.x, cell.y);
+    const tile = this.gameView.ref(cell.x, cell.y);
+    return this.gameView.canSeeTile(tile) ? tile : null;
   }
 
   private canBoatAttack(buildables: BuildableUnit[]): false | TileRef {

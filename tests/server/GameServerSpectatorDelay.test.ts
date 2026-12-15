@@ -58,8 +58,9 @@ describe("GameServer delayed spectator stream", () => {
     expect(game.joinClient(player)).toBe("joined");
     startGame(game);
 
+    const ctx = createGameWireContext([{ clientID: player.clientID }]);
     await vi.advanceTimersByTimeAsync(300);
-    expect(game.numTurns()).toBe(3);
+    expect(turnNumbers(player, ctx)).toEqual([0, 1, 2]);
 
     const spectator = makeClient({
       clientID: cid("watch2"),
@@ -67,7 +68,6 @@ describe("GameServer delayed spectator stream", () => {
     });
     expect(game.joinClient(spectator)).toBe("joined");
 
-    const ctx = createGameWireContext([{ clientID: player.clientID }]);
     const start = mockWsOf(spectator)
       .sent(ctx)
       .find((message) => message.type === "start");

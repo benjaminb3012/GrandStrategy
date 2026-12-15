@@ -64,6 +64,7 @@ import {
 } from "./MotionPlanResolver";
 import { PlayerView } from "./PlayerView";
 import { UnitView } from "./UnitView";
+import { FogOfWarState } from "./FogOfWarState";
 
 function readCosmeticVisibility(): CosmeticVisibility {
   return new UserSettings().graphicsOverrides().cosmetics ?? {};
@@ -158,6 +159,10 @@ export class GameView implements GameLike {
   private _cosmeticVisibility: CosmeticVisibility = readCosmeticVisibility();
 
   private _map: GameMap;
+  /** Created only after this player receives a private server fog snapshot. */
+  private _fogOfWar: FogOfWarState | null = null;
+  private lastFogTick = -1;
+  private lastFogSnapshotTick = -1;
 
   constructor(
     public worker: WorkerClient,
@@ -170,6 +175,7 @@ export class GameView implements GameLike {
     humans: WirePlayer[],
     private _resumedFromSave = false,
     private _startedFromScenario = false,
+    private readonly _fogEligible = false,
   ) {
     this._map = this._mapData.gameMap;
     this.lastUpdate = null;
@@ -266,6 +272,49 @@ export class GameView implements GameLike {
   public applyServerPlayerView(message: ServerPlayerViewMessage): boolean {
     if (this.lastUpdate === null || message.tick > this.lastUpdate.tick) {
       return false;
+    }
+
+    if (this._fogEligible) {
+      const isNewFogTick = message.tick > this.lastFogTick;
+      const isNewSnapshot =
+        message.fogSnapshot && message.tick !== this.lastFogSnapshotTick;
+      if (this._fogOfWar === null || isNewFogTick || isNewSnapshot) {
+        if (this._fogOfWar === null) {
+          const terrain = new Uint8Array(this.width() * this.height());
+          for (let tile = 0; tile < terrain.length; tile++) {
+            terrain[tile] = this._map.terrainByte(tile);
+          }
+          this._fogOfWar = new FogOfWarState(
+            this.width(),
+            this.height(),
+            terrain,
+          );
+          // Replace the renderer's long-lived state buffer. Hidden local
+          // worker tile updates will continue mutating _map, not this buffer.
+          const frame = this._frame as {
+            -readonly [K in keyof FrameData]: FrameData[K];
+          };
+          frame.tileState = this._fogOfWar.tileState;
+        }
+
+        const changes = this._fogOfWar.apply(message);
+        const tileRefs = new Set(this.updatedTiles);
+        for (const tile of changes.changedTiles) {
+          if (!tileRefs.has(tile)) {
+            this.updatedTiles.push(tile);
+            tileRefs.add(tile);
+          }
+        }
+        const terrainRefs = new Set(this.updatedTerrainTiles);
+        for (const tile of changes.terrainChangedTiles) {
+          if (!terrainRefs.has(tile)) {
+            this.updatedTerrainTiles.push(tile);
+            terrainRefs.add(tile);
+          }
+        }
+        this.lastFogTick = Math.max(this.lastFogTick, message.tick);
+        if (message.fogSnapshot) this.lastFogSnapshotTick = message.tick;
+      }
     }
 
     const contacts = new Map(message.units.map((unit) => [unit.unitId, unit]));
@@ -400,9 +449,13 @@ export class GameView implements GameLike {
       const tile = packed[i];
       const state = packed[i + 1];
       const terrainChanged = this.updateTile(tile, state);
-      this.updatedTiles.push(tile);
-      if (terrainChanged) {
-        this.updatedTerrainTiles.push(tile);
+      // Multiplayer local-worker diffs are omniscient. Keep them in the
+      // deterministic game model, but never let them alter fogged render data.
+      if (this._fogOfWar === null) {
+        this.updatedTiles.push(tile);
+        if (terrainChanged) {
+          this.updatedTerrainTiles.push(tile);
+        }
       }
     }
 
@@ -843,6 +896,16 @@ export class GameView implements GameLike {
   }
   recentlyNukedTiles(): TileRef[] {
     return this.nukeImpactTiles;
+  }
+
+  /** Current server-derived fog visibility, or null until fog is active. */
+  fogState(): Uint8Array | null {
+    return this._fogOfWar?.visibility ?? null;
+  }
+
+  /** Terrain bytes from the player's last-known map, not the local full sim. */
+  renderTerrainByte(tile: TileRef): number {
+    return this._fogOfWar?.terrainByte(tile) ?? this._map.terrainByte(tile);
   }
 
   nearbyUnits(

@@ -1,5 +1,5 @@
-import overlayVertSrc from "../shaders/map-overlay/overlay.vert.glsl?raw";
 import fogFragSrc from "../shaders/map-overlay/fog.frag.glsl?raw";
+import overlayVertSrc from "../shaders/map-overlay/overlay.vert.glsl?raw";
 import {
   createMapQuad,
   createProgram,

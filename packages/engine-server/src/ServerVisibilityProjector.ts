@@ -275,6 +275,7 @@ export class ServerVisibilityProjector {
     this.lastSentUnitIds.delete(clientID);
     this.lastSeenUnitUpdates.delete(clientID);
     this.hasSentFogSnapshot.delete(clientID);
+    this.lastVisibleTiles.delete(clientID);
   }
 
   clear(): void {

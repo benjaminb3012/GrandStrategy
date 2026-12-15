@@ -44,11 +44,11 @@ describe("server visibility projection", () => {
     } as unknown as Game;
     const projector = new ServerVisibilityProjector();
 
-    const playerView = () =>
+    const playerProjection = () =>
       projector
         .build(game)
-        .find((projection) => projection.clientID === ("viewer" as ClientID))!
-        .view;
+        .find((projection) => projection.clientID === ("viewer" as ClientID))!;
+    const playerView = () => playerProjection().view;
 
     const first = playerView();
     expect(first.units.map((unit) => unit.unitId)).toEqual([11, 22]);
@@ -87,7 +87,9 @@ describe("server visibility projection", () => {
     // A destroyed contact disappears instead of leaving a stale ghost.
     units = [ownUnit, enemyHidden];
     tick = 4;
-    expect(playerView().units.map((unit) => unit.unitId)).toEqual([11]);
+    const afterDestruction = playerProjection();
+    expect(afterDestruction.view.units.map((unit) => unit.unitId)).toEqual([11]);
+    expect(afterDestruction.removedUnitIds).toEqual([22]);
   });
 
   it("does not share reconnaissance memory between different players", () => {

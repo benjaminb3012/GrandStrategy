@@ -23,26 +23,24 @@ export class FogOfWarState {
   readonly tileState: Uint16Array;
   readonly terrainBytes: Uint8Array;
 
-  private readonly baseTerrainBytes: Uint8Array;
-
   constructor(
     readonly width: number,
     readonly height: number,
-    initialTerrainBytes: Uint8Array,
   ) {
     const size = width * height;
     if (
       !Number.isSafeInteger(width) ||
       !Number.isSafeInteger(height) ||
       width <= 0 ||
-      height <= 0 ||
-      initialTerrainBytes.length !== size
+      height <= 0
     ) {
-      throw new Error("invalid fog-of-war map dimensions or terrain buffer");
+      throw new Error("invalid fog-of-war map dimensions");
     }
 
-    this.baseTerrainBytes = initialTerrainBytes.slice();
-    this.terrainBytes = initialTerrainBytes.slice();
+    // Unknown terrain is not copied from the full local map. It arrives only
+    // through server observations for tiles that have entered this viewer's
+    // exploration memory.
+    this.terrainBytes = new Uint8Array(size);
     this.visibility = new Uint8Array(size);
     // Unknown territory starts neutral and without hidden fallout/defense data.
     this.tileState = new Uint16Array(size);
@@ -55,7 +53,7 @@ export class FogOfWarState {
     if (message.fogSnapshot) {
       this.visibility.fill(FogVisibility.Unexplored);
       this.tileState.fill(0);
-      this.terrainBytes.set(this.baseTerrainBytes);
+      this.terrainBytes.fill(0);
       // A reconnect snapshot replaces the whole presentation memory. Upload
       // the known set again so stale client/GPU state cannot survive a rejoin.
       for (let tile = 0; tile < this.visibility.length; tile++) {

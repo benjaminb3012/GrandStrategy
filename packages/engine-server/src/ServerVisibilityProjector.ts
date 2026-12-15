@@ -1,8 +1,10 @@
 import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
+import type { UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
 import type { ClientID } from "@openfront/engine-api/Schemas";
 import type { Game } from "@openfront/engine/game/Game";
 import {
   ViewBuilder,
+  type PlayerUnitView,
   type PlayerView,
   type UnitObservation,
 } from "./ViewBuilder";

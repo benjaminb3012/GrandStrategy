@@ -60,26 +60,26 @@ describe("FogOfWarState", () => {
   it("downgrades only cells that leave vision and preserves explored memory", () => {
     const fog = new FogOfWarState(4, 3, new Uint8Array(12));
 
-      fog.apply(
-        playerView(1, {
-          fogSnapshot: true,
-          visibleTiles: [4, 5],
-          exploredTiles: [1, 2, 4, 5],
-          tileStateUpdates: [
-            { tile: 4, state: 44, terrainByte: 4 },
-            { tile: 5, state: 55, terrainByte: 5 },
-          ],
-        }),
-      );
+    fog.apply(
+      playerView(1, {
+        fogSnapshot: true,
+        visibleTiles: [4, 5],
+        exploredTiles: [1, 2, 4, 5],
+        tileStateUpdates: [
+          { tile: 4, state: 44, terrainByte: 4 },
+          { tile: 5, state: 55, terrainByte: 5 },
+        ],
+      }),
+    );
 
-      const changes = fog.apply(
-        playerView(2, {
-          visibleTiles: [6],
-          hiddenTiles: [4],
-          exploredTiles: [6],
-          tileStateUpdates: [{ tile: 6, state: 66, terrainByte: 6 }],
-        }),
-      );
+    const changes = fog.apply(
+      playerView(2, {
+        visibleTiles: [6],
+        hiddenTiles: [4],
+        exploredTiles: [6],
+        tileStateUpdates: [{ tile: 6, state: 66, terrainByte: 6 }],
+      }),
+    );
 
     expect(fog.visibility[4]).toBe(FogVisibility.Explored);
     expect(fog.visibility[5]).toBe(FogVisibility.Visible);
@@ -134,7 +134,7 @@ describe("FogOfWarState", () => {
   it("rejects out-of-range tile references instead of writing outside the map", () => {
     const fog = new FogOfWarState(2, 2, new Uint8Array(4));
 
-      expect(() =>
+    expect(() =>
       fog.apply(
         playerView(1, {
           visibleTiles: [4],

@@ -131,6 +131,30 @@ describe("FogOfWarState", () => {
     expect(fog.terrainByte(6)).toBe(8);
   });
 
+  it("builds local visibility and preserves explored memory in solo games", () => {
+    const fog = new FogOfWarState(4, 3);
+
+    const first = fog.applyLocalObservation(
+      [4, 5],
+      [
+        { tile: 4, state: 44, terrainByte: 4 },
+        { tile: 5, state: 55, terrainByte: 5 },
+      ],
+    );
+    expect(fog.visibility[4]).toBe(FogVisibility.Visible);
+    expect(fog.visibility[5]).toBe(FogVisibility.Visible);
+    expect(first.changedTiles).toEqual([4, 5]);
+
+    fog.applyLocalObservation([6], [
+      { tile: 6, state: 66, terrainByte: 6 },
+    ]);
+    expect(fog.visibility[4]).toBe(FogVisibility.Explored);
+    expect(fog.visibility[5]).toBe(FogVisibility.Explored);
+    expect(fog.visibility[6]).toBe(FogVisibility.Visible);
+    expect(fog.tileState[4]).toBe(44);
+    expect(fog.terrainByte(4)).toBe(4);
+  });
+
   it("rejects out-of-range tile references instead of writing outside the map", () => {
     const fog = new FogOfWarState(2, 2);
 

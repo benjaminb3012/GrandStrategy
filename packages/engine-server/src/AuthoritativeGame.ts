@@ -1,6 +1,4 @@
-import type {
-  GameUpdateViewData,
-} from "@openfront/engine-api/game/GameUpdates";
+import type { GameUpdateViewData } from "@openfront/engine-api/game/GameUpdates";
 import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
 import type {
   ClientID,
@@ -102,9 +100,7 @@ export class AuthoritativeGame {
   }
 
   /** Read the latest private visibility projection for connected players. */
-  buildPlayerViews(
-    fullSnapshotClientID?: ClientID,
-  ): PrivatePlayerView[] {
+  buildPlayerViews(fullSnapshotClientID?: ClientID): PrivatePlayerView[] {
     if (this.recovery.state() !== "ready") {
       throw new Error(
         "cannot build player views while simulation is not ready",

@@ -1,4 +1,5 @@
 import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType, type UnitUpdate } from "@openfront/engine-api/game/GameUpdates";
 import type { ClientID } from "@openfront/engine-api/Schemas";
 import { ServerVisibilityProjector } from "@openfront/engine-server";
 import type { Game, Player, Unit } from "@openfront/engine/game/Game";
@@ -11,7 +12,31 @@ function makeUnit(id: number, owner: Player, tile: number): Unit {
     type: () => UnitType.TransportShip,
     tile: () => tile,
     isMarkedForDeletion: () => false,
-  } as unknown as Unit;
+    toUpdate: () =>
+      ({
+        type: GameUpdateType.Unit,
+        unitType: UnitType.TransportShip,
+        troops: 30,
+        id,
+        ownerID: owner.smallID(),
+        pos: tile,
+        lastPos: tile,
+        isActive: true,
+        reachedTarget: false,
+        targetable: true,
+        markedForDeletion: false,
+        targetTile: tile + 1,
+        targetUnitId: id + 100,
+        missileTimerQueue: [2, 4],
+        nukeState: {
+          trajectory: [tile, tile + 1, tile + 2],
+          targetedBySam: false,
+          waitTicks: 1,
+        },
+        level: 1,
+        hasTrainStation: false,
+      }) satisfies UnitUpdate,
+  } as unknown as Unit);
 }
 
 function makePlayer(
@@ -50,8 +75,10 @@ describe("server visibility projection", () => {
         .find((projection) => projection.clientID === ("viewer" as ClientID))!;
     const playerView = () => playerProjection().view;
 
-    const first = playerView();
+    const firstProjection = playerProjection();
+    const first = firstProjection.view;
     expect(first.units.map((unit) => unit.unitId)).toEqual([11, 22]);
+    expect(firstProjection.unitUpdates.map((unit) => unit.id)).toEqual([11, 22]);
     expect(first.units.find((unit) => unit.unitId === 22)).toMatchObject({
       tile: 10,
       lastSeenTick: 1,
@@ -64,13 +91,24 @@ describe("server visibility projection", () => {
     enemyInTerritory = makeUnit(22, enemy, 20);
     units = [ownUnit, enemyInTerritory, enemyHidden];
     tick = 2;
-    const second = playerView();
+    const secondProjection = playerProjection();
+    const second = secondProjection.view;
     expect(second.units.find((unit) => unit.unitId === 22)).toMatchObject({
       tile: 10,
       lastSeenTick: 1,
       isCurrent: false,
     });
     expect(JSON.stringify(second)).not.toContain('"tile":20');
+    const staleUpdate = secondProjection.unitUpdates.find(
+      (unit) => unit.id === 22,
+    );
+    expect(staleUpdate).toMatchObject({
+      pos: 10,
+      lastPos: 10,
+      targetTile: undefined,
+      targetUnitId: undefined,
+    });
+    expect(staleUpdate?.nukeState?.trajectory).toBeUndefined();
 
     // Re-entering owned territory refreshes the known position and timestamp.
     enemyInTerritory = makeUnit(22, enemy, 10);
@@ -112,6 +150,7 @@ describe("server visibility projection", () => {
     )!;
 
     expect(firstView.view.units.map((u) => u.unitId)).toEqual([77]);
+    expect(firstView.unitUpdates.map((u) => u.id)).toEqual([77]);
     expect(secondView.view.units).toEqual([]);
   });
 });

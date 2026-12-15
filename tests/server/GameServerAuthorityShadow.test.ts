@@ -143,7 +143,7 @@ describe("GameServer server-simulation shadow", () => {
         },
         unitUpdates: [
           {
-            type: GameUpdateType.Unit,
+            type: GameUpdateType.Unit as GameUpdateType.Unit,
             unitType: UnitType.TransportShip,
             troops: 50,
             id: 101,
@@ -178,7 +178,7 @@ describe("GameServer server-simulation shadow", () => {
         },
         unitUpdates: [
           {
-            type: GameUpdateType.Unit,
+            type: GameUpdateType.Unit as GameUpdateType.Unit,
             unitType: UnitType.Warship,
             troops: 60,
             id: 202,

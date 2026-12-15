@@ -399,7 +399,7 @@ export class EngineConfig extends Config {
         );
       case UnitType.Radar:
         return this.costWrapper(
-          (numUnits: number) => Math.floor(5_000 * Math.pow(1.5, numUnits)),
+          (numUnits: number) => Math.floor(5_000 * exp(log(1.5) * numUnits)),
           UnitType.Radar,
         );
       case UnitType.TransportShip:

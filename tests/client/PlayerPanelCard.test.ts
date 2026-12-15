@@ -142,7 +142,7 @@ describe("player panel: the compact card", () => {
       playerCardOf: (id: string) => ({ card: cards[id] }),
     };
     (panel as any).renderTraitorBadge = () => "TRAITOR-BADGE";
-    (panel as any).renderRelationPillIfNation = () => "RELATION-PILL";
+    (panel as any).renderRelationPill = () => "RELATION-PILL";
   });
   afterEach(() => vi.restoreAllMocks());
 

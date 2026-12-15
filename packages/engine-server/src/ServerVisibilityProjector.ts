@@ -247,7 +247,7 @@ export class ServerVisibilityProjector {
 
       const fogSnapshot =
         !this.hasSentFogSnapshot.has(clientID) ||
-        fullSnapshotClientID === clientID;
+        options.fullSnapshotClientID === clientID;
       this.hasSentFogSnapshot.add(clientID);
       const previousVisible = this.lastVisibleTiles.get(clientID) ?? new Set();
       const visibleTileSet = new Set(visibleTiles);

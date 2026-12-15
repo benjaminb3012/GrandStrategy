@@ -94,14 +94,16 @@ export class AuthoritativeGame {
     }
   }
 
-  /** Read the latest private unit projection for each authenticated player. */
-  buildPlayerViews(): PrivatePlayerView[] {
+  /** Read the latest private fog/unit projection for each authenticated player. */
+  buildPlayerViews(
+    fullSnapshotClientID?: import("@openfront/engine-api/Schemas").ClientID,
+  ): PrivatePlayerView[] {
     if (this.recovery.state() !== "ready") {
       throw new Error(
         "cannot build player views while simulation is not ready",
       );
     }
-    return this.runner.buildPlayerViews();
+    return this.runner.buildPlayerViews(fullSnapshotClientID);
   }
 
   forgetClient(

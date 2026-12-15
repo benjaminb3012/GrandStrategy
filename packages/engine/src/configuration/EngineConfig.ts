@@ -397,6 +397,11 @@ export class EngineConfig extends Config {
           UnitType.Factory,
           UnitType.Port,
         );
+      case UnitType.Radar:
+        return this.costWrapper(
+          (numUnits: number) => Math.floor(5_000 * Math.pow(1.5, numUnits)),
+          UnitType.Radar,
+        );
       case UnitType.TransportShip:
       case UnitType.Shell:
       case UnitType.SAMMissile:

@@ -99,7 +99,10 @@ export class ServerVisibilityProjector {
   private readonly hasSentFogSnapshot = new Set<ClientID>();
   private readonly lastVisibleTiles = new Map<ClientID, Set<number>>();
 
-  build(game: Game, fullSnapshotClientID?: ClientID): PrivatePlayerView[] {
+  build(
+    game: Game,
+    options: { onlyClientID?: ClientID; fullSnapshotClientID?: ClientID } = {},
+  ): PrivatePlayerView[] {
     const tick = game.ticks();
     const map = game.map();
     const liveUnits = game

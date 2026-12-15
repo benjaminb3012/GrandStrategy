@@ -101,6 +101,7 @@ const buildTable: BuildItemDisplay[][] = [
     {
       unitType: UnitType.Radar,
       icon: radarIcon,
+      description: "build_menu.desc.radar",
       key: "unit_type.radar",
       countable: true,
     },

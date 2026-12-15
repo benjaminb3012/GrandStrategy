@@ -104,7 +104,14 @@ describe("GameView private server visibility filter", () => {
     const currentEnemy = makeUnit(4, 4, 44);
     const destroyedEnemy = makeUnit(5, 5, 55);
     const known = new Map<number, UnitUpdate>([
-      [2, staleEnemy.snapshotUpdate()],
+      [
+        2,
+        {
+          ...staleEnemy.snapshotUpdate(),
+          pos: 20,
+          lastPos: 20,
+        },
+      ],
       [5, destroyedEnemy.snapshotUpdate()],
     ]);
     const { gameView, unitMap, unitStates, unitGrid, motion } = makeGameView(
@@ -147,8 +154,8 @@ describe("GameView private server visibility filter", () => {
     expect(gameView.applyServerPlayerView(projection)).toBe(true);
     expect([...unitMap.keys()]).toEqual([1, 2, 4]);
     expect([...unitStates.keys()]).toEqual([1, 2, 4]);
-    expect(staleEnemy.tile()).toBe(99);
-    expect(staleEnemy.state.pos).toBe(99);
+    expect(staleEnemy.tile()).toBe(20);
+    expect(staleEnemy.state.pos).toBe(20);
     expect(hiddenEnemy.tile()).toBe(33);
     expect(destroyedEnemy.tile()).toBe(55);
     expect(unitGrid.removeUnit).toHaveBeenCalledWith(staleEnemy);

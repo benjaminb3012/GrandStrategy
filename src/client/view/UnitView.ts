@@ -106,7 +106,14 @@ export class UnitView implements UnitLike {
       transportShipState: this._transportShipState
         ? { ...this._transportShipState }
         : undefined,
-      nukeState: this._nukeState ? { ...this._nukeState } : undefined,
+      nukeState: this._nukeState
+        ? {
+            ...this._nukeState,
+            trajectory: this._nukeState.trajectory
+              ? [...this._nukeState.trajectory]
+              : undefined,
+          }
+        : undefined,
       targetable: this.state.targetable,
       markedForDeletion: this.state.markedForDeletion,
       targetUnitId: this.state.targetUnitId ?? undefined,

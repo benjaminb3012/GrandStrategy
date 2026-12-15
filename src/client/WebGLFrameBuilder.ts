@@ -196,7 +196,7 @@ export class WebGLFrameBuilder {
     const mapSize = mapWidth * mapHeight;
     const allTerrain = new Uint8Array(mapSize);
     for (let i = 0; i < mapSize; i++) {
-      allTerrain[i] = gameView.terrainByte(i);
+      allTerrain[i] = gameView.renderTerrainByte(i);
     }
     view.applyTerrainRects(
       [{ x: 0, y: 0, w: mapWidth, h: mapHeight }],
@@ -276,6 +276,7 @@ export class WebGLFrameBuilder {
     this.syncTerrainDeltas(gameView);
     this.syncNukeImpacts(gameView);
     this.resolveDeadUnitExplosions(gameView);
+    this.view.setFogState(gameView.fogState());
     uploadFrameData(this.view, gameView.frameData());
   }
 
@@ -363,7 +364,7 @@ export class WebGLFrameBuilder {
     const { rects, bytes } = buildTerrainRowSpans(
       refs,
       gameView.width(),
-      (ref) => gameView.terrainByte(ref),
+      (ref) => gameView.renderTerrainByte(ref),
     );
     this.view.applyTerrainRects(rects, bytes);
   }

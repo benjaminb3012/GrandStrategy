@@ -152,6 +152,11 @@ describe("GameView private server visibility filter", () => {
         },
       ],
       removedUnitIds: [5],
+      visibleTiles: [],
+      hiddenTiles: [],
+      exploredTiles: [],
+      tileStateUpdates: [],
+      fogSnapshot: false,
       unitUpdates: [
         own.snapshotUpdate(),
         {
@@ -196,6 +201,11 @@ describe("GameView private server visibility filter", () => {
         },
       ],
       removedUnitIds: [],
+      visibleTiles: [],
+      hiddenTiles: [],
+      exploredTiles: [],
+      tileStateUpdates: [],
+      fogSnapshot: false,
       unitUpdates: [
         {
           ...enemy.snapshotUpdate(),
@@ -228,6 +238,11 @@ describe("GameView private server visibility filter", () => {
         tick: 11,
         units: [],
         removedUnitIds: [1],
+        visibleTiles: [],
+        hiddenTiles: [],
+        exploredTiles: [],
+        tileStateUpdates: [],
+        fogSnapshot: false,
         unitUpdates: [],
       }),
     ).toBe(false);

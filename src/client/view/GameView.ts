@@ -281,14 +281,9 @@ export class GameView implements GameLike {
         message.fogSnapshot && message.tick !== this.lastFogSnapshotTick;
       if (this._fogOfWar === null || isNewFogTick || isNewSnapshot) {
         if (this._fogOfWar === null) {
-          const terrain = new Uint8Array(this.width() * this.height());
-          for (let tile = 0; tile < terrain.length; tile++) {
-            terrain[tile] = this._map.terrainByte(tile);
-          }
           this._fogOfWar = new FogOfWarState(
             this.width(),
             this.height(),
-            terrain,
           );
           // Replace the renderer's long-lived state buffer. Hidden local
           // worker tile updates will continue mutating _map, not this buffer.

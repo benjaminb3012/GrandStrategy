@@ -22,6 +22,7 @@ import {
   type EventConstructor,
   type GameEvent,
 } from "@openfront/shared/EventBus";
+import { GameType } from "@openfront/engine-api/game/GameTypes";
 import { GameMapLoader } from "@openfront/shared/GameMapLoader";
 import { replacer } from "@openfront/shared/SharedUtil";
 import {
@@ -925,6 +926,12 @@ async function createClientGame(
     worker.cleanup();
     return;
   }
+  const fogEligible =
+    lobbyConfig.gameRecord === undefined &&
+    !config.isReplay() &&
+    !isClientGameSpectator(lobbyConfig, clientID) &&
+    (lobbyConfig.gameStartInfo.config.gameType === GameType.Public ||
+      lobbyConfig.gameStartInfo.config.gameType === GameType.Private);
   const gameView = new GameView(
     worker,
     config,
@@ -936,6 +943,7 @@ async function createClientGame(
     lobbyConfig.gameStartInfo.players,
     lobbyConfig.snapshot !== undefined,
     scenarioSnapshot !== undefined,
+    fogEligible,
   );
 
   // Transparent fullscreen overlay used purely as the pointer-event /

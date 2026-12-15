@@ -115,6 +115,9 @@ import {
 // to play and missed it; after this they are taken to have come to watch.
 const LATE_JOIN_GRACE_MS = 5_000;
 
+// The public spectator stream trails the live game by two committed turns.
+const SPECTATOR_DELAY_TICKS = 2;
+
 export type JoinResult =
   | "joined"
   | "kicked"
@@ -268,7 +271,9 @@ export class GameServer {
   private turns: Turn[] = [];
   private intents: StampedIntent[] = [];
   // Spectators receive the public turn stream two committed turns late.
-  private readonly delayedSpectatorTurns = new SpectatorView<Turn>(2);
+  private readonly delayedSpectatorTurns = new SpectatorView<Turn>(
+    SPECTATOR_DELAY_TICKS,
+  );
   private lastSpectatorReleasedTurn = -1;
   // Who joined, who is connected, and the per-account reconnect, admission
   // and kick flags (see Roster.ts). The join policy stays here.

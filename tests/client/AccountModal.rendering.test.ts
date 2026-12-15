@@ -57,12 +57,7 @@ vi.stubGlobal("localStorage", {
 });
 
 import { AccountModal } from "../../src/client/AccountModal";
-import {
-  discordLogin,
-  googleLogin,
-  linkGoogle,
-  linkSteam,
-} from "../../src/client/Auth";
+import { linkGoogle, linkSteam } from "../../src/client/Auth";
 import { fetchCosmetics } from "../../src/client/Cosmetics";
 
 function makeUserMe(

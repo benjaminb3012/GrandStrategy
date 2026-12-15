@@ -73,11 +73,7 @@ export class VisibilityState {
    * Store a tile's current state only while it is visible. Returns true when
    * the client needs a new/changed copy of that observation.
    */
-  rememberTileState(
-    tile: number,
-    state: number,
-    terrainByte: number,
-  ): boolean {
+  rememberTileState(tile: number, state: number, terrainByte: number): boolean {
     if (
       !Number.isSafeInteger(tile) ||
       tile < 0 ||

@@ -16,8 +16,10 @@ export interface PrivatePlayerView {
   unitUpdates: UnitUpdate[];
   /** Units previously sent to this client that have since been destroyed. */
   removedUnitIds: number[];
-  /** All currently visible map tile refs for this viewer. */
+  /** Newly visible tiles, or the full current set for a snapshot. */
   visibleTiles: number[];
+  /** Tiles that just left vision and should become dimmed memory. */
+  hiddenTiles: number[];
   /** Newly explored tile refs, or the full explored set for a snapshot. */
   exploredTiles: number[];
   /** Last-known tile state and terrain observations; full on snapshots. */

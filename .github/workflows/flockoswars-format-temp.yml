@@ -1,0 +1,32 @@
+name: Format FlockosWars shadow integration
+
+on:
+  push:
+    branches:
+      - feature/flockoswars-server-authority-integration
+    paths:
+      - .github/workflows/flockoswars-format-temp.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/flockoswars-server-authority-integration
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+      - run: npm install --global npm@12.1.0
+      - run: npm ci --ignore-scripts
+      - run: npx oxfmt --write src/server/GameServer.ts tests/server/GameServerAuthorityShadow.test.ts
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/server/GameServer.ts tests/server/GameServerAuthorityShadow.test.ts
+          git commit -m "style(server): format shadow simulation integration"
+          git push origin feature/flockoswars-server-authority-integration

@@ -22,6 +22,10 @@ import {
   Winner,
 } from "@openfront/engine-api/Schemas";
 import { adjustForTeams } from "@openfront/engine-lib/game/TeamAssignment";
+import {
+  AuthoritativeGame,
+  loadServerMapFiles,
+} from "@openfront/engine-server";
 import { isAdminRole } from "@openfront/shared/ApiSchemas";
 import { CloseCode, CloseReason } from "@openfront/shared/CloseCodes";
 import { GameEnv } from "@openfront/shared/configuration/Env";
@@ -58,10 +62,6 @@ import {
   encodeServerMessage,
 } from "@openfront/shared/ZbinWire";
 import { ZbContext } from "@openfront/zbin";
-import {
-  AuthoritativeGame,
-  loadServerMapFiles,
-} from "@openfront/engine-server";
 import { createHash, randomBytes } from "crypto";
 import ipAnonymize from "ip-anonymize";
 import { Logger } from "winston";
@@ -288,9 +288,8 @@ export class GameServer {
   // The server simulation is initialized asynchronously from the same
   // validated start info clients receive. Turns remain ordered while map
   // assets and the engine are loading.
-  private authoritativeSimulationReady:
-    | Promise<AuthoritativeGame | null>
-    | null = null;
+  private authoritativeSimulationReady: Promise<AuthoritativeGame | null> | null =
+    null;
   private authoritativeTurnChain: Promise<void> = Promise.resolve();
 
   private lastPingUpdate = 0;
@@ -1623,20 +1622,20 @@ export class GameServer {
           // retained failed turn is retried before the newly committed turn.
           // Bound catch-up work so a broken match cannot monopolize the worker.
           let executed = 0;
-          while (
-            simulation.pendingTurns() > 0 &&
-            executed < 2
-          ) {
+          while (simulation.pendingTurns() > 0 && executed < 2) {
             await simulation.executeNextTick();
             executed++;
           }
 
           if (simulation.pendingTurns() > 0) {
-            this.log.warn("server simulation shadow is behind committed turns", {
-              gameID: this.id,
-              turnNumber: turn.turnNumber,
-              pendingTurns: simulation.pendingTurns(),
-            });
+            this.log.warn(
+              "server simulation shadow is behind committed turns",
+              {
+                gameID: this.id,
+                turnNumber: turn.turnNumber,
+                pendingTurns: simulation.pendingTurns(),
+              },
+            );
           }
         } catch (error) {
           this.log.error("server simulation shadow tick failed", {

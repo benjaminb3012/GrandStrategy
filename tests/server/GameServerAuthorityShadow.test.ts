@@ -1,6 +1,6 @@
 import type { Turn } from "@openfront/engine-api/Schemas";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthoritativeGame } from "@openfront/engine-server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cid,
   makeClient,

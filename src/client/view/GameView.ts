@@ -921,6 +921,17 @@ export class GameView implements GameLike {
     if (player === null || fog === null || this.inSpawnPhase()) return;
 
     const visible = new Set<number>();
+    const ownedUnits = this.unitsOwnedBy(player.smallID());
+    const radarCount = ownedUnits.filter(
+      (unit) =>
+        unit.type() === UnitType.Radar &&
+        unit.isActive() &&
+        !unit.isUnderConstruction(),
+    ).length;
+    // Each completed radar adds two tiles to the vision radius of owned land
+    // and to the standard unit sight radius for this solo player.
+    const territoryVisionRadius = 1 + radarCount * 2;
+    const unitVisionRadius = 4 + radarCount * 2;
     const addVisible = (tile: TileRef): void => {
       if (this._map.isValidRef(tile)) visible.add(tile);
     };
@@ -931,10 +942,13 @@ export class GameView implements GameLike {
       addVisible(tile);
       const count = this._map.neighbors8(tile, neighbors);
       for (let i = 0; i < count; i++) addVisible(neighbors[i]);
+      if (radarCount > 0) {
+        this._map.forEachTileInCircle(tile, territoryVisionRadius, addVisible);
+      }
     });
 
-    for (const unit of this.unitsOwnedBy(player.smallID())) {
-      this._map.forEachTileInCircle(unit.tile(), 4, (tile) => addVisible(tile));
+    for (const unit of ownedUnits) {
+      this._map.forEachTileInCircle(unit.tile(), unitVisionRadius, addVisible);
     }
 
     const visibleTiles = [...visible];

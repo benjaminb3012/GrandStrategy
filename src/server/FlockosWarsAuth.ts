@@ -19,15 +19,13 @@ let pool: Pool | null = null;
 function database(): Pool | null {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return null;
-  if (!pool) {
-    pool = new Pool({
-      connectionString,
-      max: 5,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
-      ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
-    });
-  }
+  pool ??= new Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+    ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
+  });
   return pool;
 }
 

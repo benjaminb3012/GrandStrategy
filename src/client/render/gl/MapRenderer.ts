@@ -415,6 +415,10 @@ export class MapRenderer {
     this.renderer?.updateSmallPlayerGlow(set);
   }
 
+  setFogState(state: Uint8Array | null): void {
+    this.renderer?.setFogState(state);
+  }
+
   // ---- Map layers ----
 
   /** Set up map-layer passes from the loaded layer data. */

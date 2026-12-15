@@ -1,4 +1,8 @@
-import { GameMapSize, TrainType, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  GameMapSize,
+  TrainType,
+  UnitType,
+} from "@openfront/engine-api/game/GameTypes";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import {
   ArchivedPlayerStatsSchema,

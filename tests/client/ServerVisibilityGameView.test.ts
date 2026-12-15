@@ -87,6 +87,8 @@ function makeGameView(units: UnitView[], known: Map<number, UnitUpdate>) {
     _units: unitMap,
     _unitStates: unitStates,
     lastVisibleUnitUpdates: known,
+    lastVisibleUnitTicks: new Map(),
+    _myPlayer: null,
     unitGrid,
     motion,
     toDelete: new Set([5]),
@@ -167,6 +169,39 @@ describe("GameView private server visibility filter", () => {
     expect(known.has(5)).toBe(false);
   });
 
+  it("reapplies an older current-contact view to freeze a newer hidden local position", () => {
+    const enemy = makeUnit(2, 2, 99);
+    const { gameView } = makeGameView([enemy], new Map());
+
+    const projection: ServerPlayerViewMessage = {
+      type: "player_view",
+      tick: 9,
+      units: [
+        {
+          unitId: 2,
+          ownerSmallId: 2,
+          unitType: UnitType.TransportShip,
+          tile: 20,
+          lastSeenTick: 9,
+          isCurrent: true,
+        },
+      ],
+      removedUnitIds: [],
+    };
+
+    expect(gameView.applyServerPlayerView(projection)).toBe(true);
+    expect(enemy.tile()).toBe(20);
+
+    // The local worker advances the unit while the server projection is still
+    // the latest one. Reapplying that projection must restore the last seen
+    // location instead of exposing this newer hidden movement.
+    enemy.state.pos = 30;
+    enemy.state.lastPos = 30;
+    enemy.lastPos.splice(0, enemy.lastPos.length, 30);
+    expect(gameView.applyServerPlayerView(projection)).toBe(true);
+    expect(enemy.tile()).toBe(20);
+  });
+
   it("does not apply a projection from another simulation tick", () => {
     const own = makeUnit(1, 1, 11);
     const { gameView, unitMap } = makeGameView([own], new Map());
@@ -174,7 +209,7 @@ describe("GameView private server visibility filter", () => {
     expect(
       gameView.applyServerPlayerView({
         type: "player_view",
-        tick: 9,
+        tick: 11,
         units: [],
         removedUnitIds: [1],
       }),

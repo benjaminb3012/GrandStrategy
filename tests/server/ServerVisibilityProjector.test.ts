@@ -110,6 +110,20 @@ function makeMap(width = 20, height = 20) {
 }
 
 describe("server visibility projection", () => {
+  it("does not activate fog during the spawn-selection phase", () => {
+    const viewer = makePlayer("spawn-viewer", 1, new Set([10]));
+    const map = makeMap();
+    const game = {
+      ticks: () => 0,
+      inSpawnPhase: () => true,
+      players: () => [viewer],
+      units: () => [],
+      map: () => map,
+    } as unknown as Game;
+
+    expect(new ServerVisibilityProjector().build(game)).toEqual([]);
+  });
+
   it("reveals enemies in vision, then preserves only their last known position after they leave", () => {
     const ownedTiles = new Set([10]);
     const viewer = makePlayer("viewer", 1, ownedTiles);

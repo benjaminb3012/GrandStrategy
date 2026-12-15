@@ -1756,6 +1756,10 @@ export class GameServer {
         units: projection.view.units,
         unitUpdates: projection.unitUpdates,
         removedUnitIds: projection.removedUnitIds,
+        visibleTiles: projection.visibleTiles,
+        exploredTiles: projection.exploredTiles,
+        tileStateUpdates: projection.tileStateUpdates,
+        fogSnapshot: projection.fogSnapshot,
       };
       client.ws.send(encodeServerMessage(message, this.zbinCtx));
     }
@@ -1785,7 +1789,7 @@ export class GameServer {
         }
 
         const projection = simulation
-          .buildPlayerViews()
+          .buildPlayerViews(client.clientID)
           .find((view) => view.clientID === client.clientID);
         if (projection === undefined) return;
 
@@ -1795,6 +1799,10 @@ export class GameServer {
           units: projection.view.units,
           unitUpdates: projection.unitUpdates,
           removedUnitIds: projection.removedUnitIds,
+          visibleTiles: projection.visibleTiles,
+          exploredTiles: projection.exploredTiles,
+          tileStateUpdates: projection.tileStateUpdates,
+          fogSnapshot: projection.fogSnapshot,
         };
         client.ws.send(encodeServerMessage(message, this.zbinCtx));
       })

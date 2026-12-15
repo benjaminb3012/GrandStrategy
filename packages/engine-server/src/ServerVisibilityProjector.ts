@@ -40,7 +40,10 @@ function copyUnitUpdate(update: UnitUpdate): UnitUpdate {
   };
 }
 
-/** A stale contact must not carry a route or target that predicts hidden movement. */
+/**
+ * A stale contact must not carry a route or target that predicts hidden
+ * movement.
+ */
 function freezeUnitUpdate(update: UnitUpdate, tile: number): UnitUpdate {
   const frozen = copyUnitUpdate(update);
   frozen.pos = tile;

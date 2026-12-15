@@ -1,10 +1,6 @@
-import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
-import type {
-  ClientID,
-  GameStartInfo,
-  Turn,
-} from "@openfront/engine-api/Schemas";
 import type { GameUpdateViewData } from "@openfront/engine-api/game/GameUpdates";
+import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
+import type { ClientID, GameStartInfo, Turn } from "@openfront/engine-api/Schemas";
 import { IntentQueue } from "./IntentQueue";
 import { RecoveryManager } from "./RecoveryManager";
 import { ServerGameRunner } from "./ServerGameRunner";
@@ -21,7 +17,7 @@ export interface ServerRunnerPort {
   forgetClient(
     clientID: import("@openfront/engine-api/Schemas").ClientID,
   ): void;
-  takeUpdates(): import("@openfront/engine-api/game/GameUpdates").GameUpdateViewData[];
+  takeUpdates(): GameUpdateViewData[];
 }
 
 /**
@@ -99,9 +95,9 @@ export class AuthoritativeGame {
     }
   }
 
-  /** Read the latest private fog/unit projection for each authenticated player. */
+  /** Read the latest private visibility projection for connected players. */
   buildPlayerViews(
-    fullSnapshotClientID?: import("@openfront/engine-api/Schemas").ClientID,
+    fullSnapshotClientID?: ClientID,
   ): PrivatePlayerView[] {
     if (this.recovery.state() !== "ready") {
       throw new Error(

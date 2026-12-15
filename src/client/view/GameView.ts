@@ -57,6 +57,7 @@ import {
   applyPackedPlayerStats,
   embargoSmallIDs,
 } from "./EntityState";
+import { FogOfWarState } from "./FogOfWarState";
 import {
   MotionPlanResolver,
   type GridMotionPlan,
@@ -64,7 +65,6 @@ import {
 } from "./MotionPlanResolver";
 import { PlayerView } from "./PlayerView";
 import { UnitView } from "./UnitView";
-import { FogOfWarState } from "./FogOfWarState";
 
 function readCosmeticVisibility(): CosmeticVisibility {
   return new UserSettings().graphicsOverrides().cosmetics ?? {};

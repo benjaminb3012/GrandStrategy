@@ -61,7 +61,8 @@ export class PlayPage extends LitElement {
               <span
                 class="whitespace-nowrap text-sm font-black tracking-[0.08em] text-white sm:text-base"
                 aria-label="GrandStrategy"
-              >GRAND<span class="text-sky-400">STRATEGY</span></span>
+                >GRAND<span class="text-sky-400">STRATEGY</span></span
+              >
             </div>
 
             <!-- Right slot: bell, help, settings and the profile control. The menu is
@@ -123,7 +124,6 @@ export class PlayPage extends LitElement {
         </div>
 
         <game-mode-selector></game-mode-selector>
-
       </div>
     `;
   }

@@ -214,7 +214,10 @@ function updateInstance(
     if (signInTextEl) {
       signInTextEl.removeAttribute("data-i18n");
       signInTextEl.textContent = flockosUsername;
-      signInTextEl.classList.toggle("hidden", !trigger.hasAttribute("data-account-border"));
+      signInTextEl.classList.toggle(
+        "hidden",
+        !trigger.hasAttribute("data-account-border"),
+      );
     }
     setBordered(false);
     return;

@@ -376,15 +376,19 @@ describe("AccountModal — rendering", () => {
       modal.requestUpdate();
       await modal.updateComplete;
 
-      const register = Array.from(modal.querySelectorAll("button")).find((button) =>
-        button.textContent?.includes("Créer un compte"),
+      const register = Array.from(modal.querySelectorAll("button")).find(
+        (button) => button.textContent?.includes("Créer un compte"),
       );
       expect(register).toBeTruthy();
       register!.click();
       await modal.updateComplete;
 
-      expect(modal.querySelector('input[autocomplete="username"]')).toBeTruthy();
-      expect(modal.querySelector('input[autocomplete="new-password"]')).toBeTruthy();
+      expect(
+        modal.querySelector('input[autocomplete="username"]'),
+      ).toBeTruthy();
+      expect(
+        modal.querySelector('input[autocomplete="new-password"]'),
+      ).toBeTruthy();
     });
   });
 

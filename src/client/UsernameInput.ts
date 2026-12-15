@@ -872,7 +872,10 @@ export class UsernameInput extends LitElement {
   }
 
   disconnectedCallback() {
-    document.removeEventListener("grandstrategy-country-selected", this.handleCountrySelected as EventListener);
+    document.removeEventListener(
+      "grandstrategy-country-selected",
+      this.handleCountrySelected as EventListener,
+    );
     document.removeEventListener(
       "pointerdown",
       this.handleDocumentPointerDown,

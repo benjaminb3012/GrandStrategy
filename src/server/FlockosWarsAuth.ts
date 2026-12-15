@@ -1,9 +1,19 @@
-import { randomBytes, scrypt as scryptCallback, createHash, timingSafeEqual } from "node:crypto";
 import { type Express, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
+import {
+  randomBytes,
+  scrypt as scryptCallback,
+  createHash,
+  timingSafeEqual,
+} from "node:crypto";
 import { Pool } from "pg";
 
-function scrypt(password: string, salt: Buffer, keyLength: number, options: { N: number; r: number; p: number }): Promise<Buffer> {
+function scrypt(
+  password: string,
+  salt: Buffer,
+  keyLength: number,
+  options: { N: number; r: number; p: number },
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scryptCallback(password, salt, keyLength, options, (error, derivedKey) => {
       if (error) reject(error);
@@ -24,7 +34,9 @@ function database(): Pool | null {
     max: 5,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
-    ssl: connectionString.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
+    ssl: connectionString.includes("sslmode=require")
+      ? { rejectUnauthorized: false }
+      : undefined,
   });
   return pool;
 }
@@ -35,8 +47,13 @@ function sessionCookie(token: string, maxAge: number) {
 
 function sessionToken(req: Request): string | null {
   const cookie = req.headers.cookie ?? "";
-  const entry = cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${SESSION_COOKIE}=`));
-  return entry ? decodeURIComponent(entry.slice(SESSION_COOKIE.length + 1)) : null;
+  const entry = cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${SESSION_COOKIE}=`));
+  return entry
+    ? decodeURIComponent(entry.slice(SESSION_COOKIE.length + 1))
+    : null;
 }
 
 function tokenHash(token: string): string {
@@ -45,15 +62,27 @@ function tokenHash(token: string): string {
 
 async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
-  const derived = (await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 })) as Buffer;
+  const derived = (await scrypt(password, salt, 64, {
+    N: 16384,
+    r: 8,
+    p: 1,
+  })) as Buffer;
   return `scrypt:${salt.toString("hex")}:${derived.toString("hex")}`;
 }
 
-async function verifyPassword(password: string, stored: string): Promise<boolean> {
+async function verifyPassword(
+  password: string,
+  stored: string,
+): Promise<boolean> {
   const [algorithm, saltHex, hashHex] = stored.split(":");
   if (algorithm !== "scrypt" || !saltHex || !hashHex) return false;
   const expected = Buffer.from(hashHex, "hex");
-  const actual = (await scrypt(password, Buffer.from(saltHex, "hex"), expected.length, { N: 16384, r: 8, p: 1 })) as Buffer;
+  const actual = (await scrypt(
+    password,
+    Buffer.from(saltHex, "hex"),
+    expected.length,
+    { N: 16384, r: 8, p: 1 },
+  )) as Buffer;
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
@@ -61,14 +90,23 @@ function safeUser(row: { id: string; username: string; created_at: Date }) {
   return { id: row.id, username: row.username, createdAt: row.created_at };
 }
 
-async function createSession(req: Request, res: Response, accountId: string): Promise<void> {
+async function createSession(
+  req: Request,
+  res: Response,
+  accountId: string,
+): Promise<void> {
   const db = database();
   if (!db) throw new Error("database_unavailable");
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400_000);
   await db.query(
     "INSERT INTO flockoswars_sessions (account_id, token_hash, expires_at, user_agent) VALUES ($1, $2, $3, $4)",
-    [accountId, tokenHash(token), expiresAt, req.get("user-agent")?.slice(0, 300) ?? null],
+    [
+      accountId,
+      tokenHash(token),
+      expiresAt,
+      req.get("user-agent")?.slice(0, 300) ?? null,
+    ],
   );
   res.setHeader("Set-Cookie", sessionCookie(token, SESSION_DAYS * 86400));
 }
@@ -115,10 +153,14 @@ export function registerFlockosWarsAuthRoutes(app: Express): void {
   app.post("/api/auth/register", authLimiter, async (req, res) => {
     const db = database();
     if (!db) return unavailable(res);
-    const username = typeof req.body?.username === "string" ? req.body.username.trim() : "";
-    const password = typeof req.body?.password === "string" ? req.body.password : "";
-    if (!USERNAME_RE.test(username)) return res.status(400).json({ error: "invalid_username" });
-    if (password.length < 8 || password.length > 128) return res.status(400).json({ error: "invalid_password" });
+    const username =
+      typeof req.body?.username === "string" ? req.body.username.trim() : "";
+    const password =
+      typeof req.body?.password === "string" ? req.body.password : "";
+    if (!USERNAME_RE.test(username))
+      return res.status(400).json({ error: "invalid_username" });
+    if (password.length < 8 || password.length > 128)
+      return res.status(400).json({ error: "invalid_password" });
 
     const client = await db.connect();
     try {
@@ -130,14 +172,21 @@ export function registerFlockosWarsAuthRoutes(app: Express): void {
         [username, normalized, passwordHash],
       );
       const account = inserted.rows[0];
-      await client.query("INSERT INTO flockoswars_profiles (account_id, display_name) VALUES ($1, $2)", [account.id, username]);
-      await client.query("INSERT INTO flockoswars_progression (account_id) VALUES ($1)", [account.id]);
+      await client.query(
+        "INSERT INTO flockoswars_profiles (account_id, display_name) VALUES ($1, $2)",
+        [account.id, username],
+      );
+      await client.query(
+        "INSERT INTO flockoswars_progression (account_id) VALUES ($1)",
+        [account.id],
+      );
       await client.query("COMMIT");
       await createSession(req, res, account.id);
       return res.status(201).json({ user: safeUser(account) });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
-      if ((error as { code?: string }).code === "23505") return res.status(409).json({ error: "username_taken" });
+      if ((error as { code?: string }).code === "23505")
+        return res.status(409).json({ error: "username_taken" });
       console.error("FlockosWars account registration failed", error);
       return res.status(500).json({ error: "registration_failed" });
     } finally {
@@ -148,9 +197,15 @@ export function registerFlockosWarsAuthRoutes(app: Express): void {
   app.post("/api/auth/login", authLimiter, async (req, res) => {
     const db = database();
     if (!db) return unavailable(res);
-    const username = typeof req.body?.username === "string" ? req.body.username.trim() : "";
-    const password = typeof req.body?.password === "string" ? req.body.password : "";
-    if (!USERNAME_RE.test(username) || password.length > 128 || password.length === 0) {
+    const username =
+      typeof req.body?.username === "string" ? req.body.username.trim() : "";
+    const password =
+      typeof req.body?.password === "string" ? req.body.password : "";
+    if (
+      !USERNAME_RE.test(username) ||
+      password.length > 128 ||
+      password.length === 0
+    ) {
       return res.status(400).json({ error: "invalid_credentials" });
     }
     try {
@@ -159,10 +214,16 @@ export function registerFlockosWarsAuthRoutes(app: Express): void {
         [username.toLowerCase()],
       );
       const account = result.rows[0];
-      if (!account || !(await verifyPassword(password, account.password_hash))) {
+      if (
+        !account ||
+        !(await verifyPassword(password, account.password_hash))
+      ) {
         return res.status(401).json({ error: "invalid_credentials" });
       }
-      await db.query("UPDATE flockoswars_accounts SET last_login_at = NOW() WHERE id = $1", [account.id]);
+      await db.query(
+        "UPDATE flockoswars_accounts SET last_login_at = NOW() WHERE id = $1",
+        [account.id],
+      );
       await createSession(req, res, account.id);
       return res.json({ user: safeUser(account) });
     } catch (error) {
@@ -175,7 +236,9 @@ export function registerFlockosWarsAuthRoutes(app: Express): void {
     if (!database()) return unavailable(res);
     try {
       const account = await currentAccount(req);
-      return account ? res.json({ user: safeUser(account) }) : res.status(401).json({ error: "not_authenticated" });
+      return account
+        ? res.json({ user: safeUser(account) })
+        : res.status(401).json({ error: "not_authenticated" });
     } catch {
       return unavailable(res);
     }
@@ -185,7 +248,13 @@ export function registerFlockosWarsAuthRoutes(app: Express): void {
     const db = database();
     const token = sessionToken(req);
     if (!db) return unavailable(res);
-    if (token) await db.query("UPDATE flockoswars_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL", [tokenHash(token)]).catch(() => undefined);
+    if (token)
+      await db
+        .query(
+          "UPDATE flockoswars_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL",
+          [tokenHash(token)],
+        )
+        .catch(() => undefined);
     res.setHeader("Set-Cookie", sessionCookie("", 0));
     return res.json({ ok: true });
   });

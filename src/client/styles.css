@@ -35,19 +35,19 @@
   --font-display: "Inter", Arial, sans-serif;
 
   /* Openfront.io brand palette — see Openfront_Brand_Guidelines.pdf §4 */
-  --color-malibu-blue: #D6A84B;
-  --color-aquarius: #E8C878;
-  --color-dawn-blue: #B7C4D8;
+  --color-malibu-blue: #d6a84b;
+  --color-aquarius: #e8c878;
+  --color-dawn-blue: #b7c4d8;
   --color-bright-white: #ffffff;
-  --color-bright-blue: #D6A84B;
+  --color-bright-blue: #d6a84b;
 
   /* Openfront Masters sub-brand */
-  --color-cyber-yellow: #D6A84B;
+  --color-cyber-yellow: #d6a84b;
   --color-limestone: #999999;
 
   /* Background & decorative — not for standalone UI use */
   --color-deep-navy: #101827;
-  --color-hex-cyan: #4C9B87;
+  --color-hex-cyan: #4c9b87;
   --color-frame-orange: #f97316;
 
   /* App-specific surface colors */
@@ -59,9 +59,10 @@
   --shadow-malibu-blue-pill: 0 0 6px rgba(214, 168, 75, 0.35);
   --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(0, 132, 209, 0.2);
   --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(0, 132, 209, 0.3);
-  --shadow-lobby-card-hover: 0 0 0 2px #D6A84B, 0 0 20px rgba(214, 168, 75, 0.5);
+  --shadow-lobby-card-hover:
+    0 0 0 2px #d6a84b, 0 0 20px rgba(214, 168, 75, 0.5);
   --shadow-action-card-hover:
-    0 0 0 1px #D6A84B, 0 0 12px rgba(0, 132, 209, 0.35);
+    0 0 0 1px #d6a84b, 0 0 12px rgba(0, 132, 209, 0.35);
 }
 
 /* Reduce motion stills Tailwind's loops. Tailwind declares its theme on
@@ -353,14 +354,14 @@ body.page-open {
 #bots-count::-moz-range-progress,
 #private-lobby-bots-count::-moz-range-progress {
   height: 8px;
-  background-color: #D6A84B;
+  background-color: #d6a84b;
 }
 
 #bots-count::-moz-range-thumb,
 #private-lobby-bots-count::-moz-range-thumb {
   height: 16px;
   width: 16px;
-  background: #D6A84B;
+  background: #d6a84b;
   border: none;
   border-radius: 50%;
 }
@@ -371,7 +372,7 @@ body.page-open {
   height: 8px;
   background: linear-gradient(
     to right,
-    #D6A84B var(--progress, 0%),
+    #d6a84b var(--progress, 0%),
     white var(--progress, 0%)
   );
 }
@@ -381,7 +382,7 @@ body.page-open {
   -webkit-appearance: none;
   height: 16px;
   width: 16px;
-  background: #D6A84B;
+  background: #d6a84b;
   border: none;
   border-radius: 50%;
   margin-top: -4px;
@@ -393,7 +394,7 @@ body.page-open {
 }
 
 .random-map.selected {
-  border: 2px solid #D6A84B;
+  border: 2px solid #d6a84b;
   background: rgba(74, 158, 255, 0.1);
 }
 

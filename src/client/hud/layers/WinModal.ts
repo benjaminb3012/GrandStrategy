@@ -974,7 +974,6 @@ export class WinModal extends LitElement implements Controller {
     `;
   }
 
-
   discordDisplay(): TemplateResult {
     return html`
       <div

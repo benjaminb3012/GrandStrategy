@@ -93,7 +93,8 @@ export class NavAccountMenu extends LitElement {
   @state() private userMeResponse: UserMeResponse | false = false;
   // Portal identities come from the SDK, not our user object.
   @state() private portalUser: PortalUser | null = null;
-  @state() private flockosAccount: { id: string; username: string } | null = null;
+  @state() private flockosAccount: { id: string; username: string } | null =
+    null;
 
   // The progress the trigger shows. It trails a refreshed /users/@me while
   // the bar catches up to it (see navCatchUp).
@@ -128,7 +129,10 @@ export class NavAccountMenu extends LitElement {
       "userMeResponse",
       this.handleUserMeResponse as EventListener,
     );
-    document.addEventListener("flockosAccountChanged", this.handleFlockosAccountChanged);
+    document.addEventListener(
+      "flockosAccountChanged",
+      this.handleFlockosAccountChanged,
+    );
     document.addEventListener(
       PROVISIONAL_PROGRESS_CHANGED,
       this.handleProvisionalChanged,
@@ -160,7 +164,10 @@ export class NavAccountMenu extends LitElement {
       "userMeResponse",
       this.handleUserMeResponse as EventListener,
     );
-    document.removeEventListener("flockosAccountChanged", this.handleFlockosAccountChanged);
+    document.removeEventListener(
+      "flockosAccountChanged",
+      this.handleFlockosAccountChanged,
+    );
     document.removeEventListener(
       PROVISIONAL_PROGRESS_CHANGED,
       this.handleProvisionalChanged,
@@ -326,12 +333,16 @@ export class NavAccountMenu extends LitElement {
 
   private async refreshFlockosAccount(): Promise<void> {
     try {
-      const response = await fetch("/w0/api/auth/me", { credentials: "include" });
+      const response = await fetch("/w0/api/auth/me", {
+        credentials: "include",
+      });
       if (!response.ok) {
         if (this.flockosAccount === null) setFlockosAccountUsername(null);
         return;
       }
-      const result = await response.json() as { user?: { id: string; username: string } };
+      const result = (await response.json()) as {
+        user?: { id: string; username: string };
+      };
       this.flockosAccount = result.user ?? null;
       setFlockosAccountUsername(this.flockosAccount?.username ?? null);
     } catch (error) {
@@ -340,7 +351,9 @@ export class NavAccountMenu extends LitElement {
   }
 
   private handleFlockosAccountChanged = (event: Event): void => {
-    const detail = (event as CustomEvent<{ id: string; username: string } | null>).detail;
+    const detail = (
+      event as CustomEvent<{ id: string; username: string } | null>
+    ).detail;
     this.flockosAccount = detail;
     setFlockosAccountUsername(detail?.username ?? null);
   };
@@ -392,7 +405,9 @@ export class NavAccountMenu extends LitElement {
           key: "account-settings",
           labelKey: "nav_account_menu.account_settings",
           icon: iconGear,
-          onSelect: () => { window.showPage?.("page-account"); },
+          onSelect: () => {
+            window.showPage?.("page-account");
+          },
         },
         {
           key: "log-out",
@@ -554,10 +569,15 @@ export class NavAccountMenu extends LitElement {
     );
     if (!confirmed) return;
     if (this.flockosAccount) {
-      await fetch("/w0/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
+      await fetch("/w0/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => undefined);
       this.flockosAccount = null;
       setFlockosAccountUsername(null);
-      document.dispatchEvent(new CustomEvent("flockosAccountChanged", { detail: null }));
+      document.dispatchEvent(
+        new CustomEvent("flockosAccountChanged", { detail: null }),
+      );
     } else {
       await logOut();
     }
@@ -598,7 +618,20 @@ export class NavAccountMenu extends LitElement {
         aria-label=${translateText("nav_account_menu.title")}
         class="w-max min-w-60 max-w-[min(20rem,calc(100vw-1rem))] rounded-xl border border-white/10 bg-zinc-900 shadow-xl overflow-hidden"
       >
-        ${this.flockosAccount ? html`<div class="px-4 py-3 border-b border-white/10"><div class="text-[10px] uppercase tracking-widest text-white/40">Connecté en tant que</div><div class="mt-1 text-sm font-bold text-[#E8C878]">${this.flockosAccount.username}</div></div>` : nothing}
+        ${
+          this.flockosAccount
+            ? html`<div class="px-4 py-3 border-b border-white/10">
+                <div
+                  class="text-[10px] uppercase tracking-widest text-white/40"
+                >
+                  Connecté en tant que
+                </div>
+                <div class="mt-1 text-sm font-bold text-[#E8C878]">
+                  ${this.flockosAccount.username}
+                </div>
+              </div>`
+            : nothing
+        }
         ${this.renderProvisionalNote()}
         ${this.items().map(
           (item) => html`

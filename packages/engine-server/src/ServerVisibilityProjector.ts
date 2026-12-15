@@ -119,7 +119,13 @@ export class ServerVisibilityProjector {
     const views: PrivatePlayerView[] = [];
     for (const player of game.players()) {
       const clientID = player.clientID();
-      if (clientID === null) continue;
+      if (
+        clientID === null ||
+        (options.onlyClientID !== undefined &&
+          clientID !== options.onlyClientID)
+      ) {
+        continue;
+      }
 
       let visibility = this.visibilityByClient.get(clientID);
       if (visibility === undefined) {

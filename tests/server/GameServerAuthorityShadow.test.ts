@@ -1,14 +1,32 @@
 import type { Turn } from "@openfront/engine-api/Schemas";
+import { createGameWireContext } from "@openfront/shared/ZbinWire";
 import type { AuthoritativeGame } from "@openfront/engine-server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cid,
   makeClient,
   makeGame,
+  mockWsOf,
   startGame,
 } from "../util/GameServerHarness";
 
-function simulationDouble() {
+function simulationDouble(
+  buildPlayerViews: () => Array<{
+    clientID: ReturnType<typeof cid>;
+    view: {
+      tick: number;
+      units: Array<{
+        unitId: number;
+        ownerSmallId: number;
+        unitType: string;
+        tile: number;
+        lastSeenTick: number;
+        isCurrent: boolean;
+      }>;
+    };
+    removedUnitIds: number[];
+  }> = () => [],
+) {
   let pending = 0;
   return {
     submitCommittedTurn: vi.fn((_turn: Turn) => {
@@ -19,6 +37,8 @@ function simulationDouble() {
       pending--;
       return true;
     }),
+    buildPlayerViews: vi.fn(buildPlayerViews),
+    forgetClient: vi.fn(),
     recoveryState: vi.fn(() => "ready" as const),
   } as unknown as AuthoritativeGame;
 }
@@ -88,6 +108,105 @@ describe("GameServer server-simulation shadow", () => {
       expect.objectContaining({ turnNumber: 1, intents: [] }),
     );
     expect(simulation.executeNextTick).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends each shadow visibility view only to its matching active player", async () => {
+    const playerA = makeClient({ clientID: cid("viewa") });
+    const playerB = makeClient({ clientID: cid("viewb") });
+    const spectator = makeClient({
+      clientID: cid("viewc"),
+      spectator: true,
+    });
+    const views = [
+      {
+        clientID: playerA.clientID,
+        view: {
+          tick: 1,
+          units: [
+            {
+              unitId: 101,
+              ownerSmallId: 1,
+              unitType: "TransportShip",
+              tile: 11,
+              lastSeenTick: 1,
+              isCurrent: true,
+            },
+          ],
+        },
+        removedUnitIds: [],
+      },
+      {
+        clientID: playerB.clientID,
+        view: {
+          tick: 1,
+          units: [
+            {
+              unitId: 202,
+              ownerSmallId: 2,
+              unitType: "Warship",
+              tile: 22,
+              lastSeenTick: 1,
+              isCurrent: true,
+            },
+          ],
+        },
+        removedUnitIds: [],
+      },
+    ];
+    const simulation = simulationDouble(() => views);
+    const game = makeGame({
+      deps: {
+        serverSimulationMode: () => "shadow",
+        createAuthoritativeGame: async () => simulation,
+      },
+    });
+
+    expect(game.joinClient(playerA)).toBe("joined");
+    expect(game.joinClient(playerB)).toBe("joined");
+    expect(game.joinClient(spectator)).toBe("joined");
+    startGame(game);
+
+    const ctx = createGameWireContext([
+      { clientID: playerA.clientID },
+      { clientID: playerB.clientID },
+    ]);
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const aMessages = mockWsOf(playerA).sent(ctx);
+    const bMessages = mockWsOf(playerB).sent(ctx);
+    const spectatorMessages = mockWsOf(spectator).sent(ctx);
+    const aView = aMessages.find((message) => message.type === "player_view");
+    const bView = bMessages.find((message) => message.type === "player_view");
+
+    expect(aView).toMatchObject({
+      type: "player_view",
+      tick: 1,
+      units: [expect.objectContaining({ unitId: 101, tile: 11 })],
+    });
+    expect(bView).toMatchObject({
+      type: "player_view",
+      tick: 1,
+      units: [expect.objectContaining({ unitId: 202, tile: 22 })],
+    });
+    expect(
+      bMessages.some(
+        (message) =>
+          message.type === "player_view" &&
+          message.units.some((unit) => unit.unitId === 101),
+      ),
+    ).toBe(false);
+    expect(
+      aMessages.some(
+        (message) =>
+          message.type === "player_view" &&
+          message.units.some((unit) => unit.unitId === 202),
+      ),
+    ).toBe(false);
+    expect(
+      spectatorMessages.some((message) => message.type === "player_view"),
+    ).toBe(false);
+    expect(simulation.buildPlayerViews).toHaveBeenCalled();
   });
 
   it("does not initialize a shadow engine unless the rollout mode is enabled", () => {

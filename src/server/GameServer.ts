@@ -1691,6 +1691,7 @@ export class GameServer {
         type: "player_view",
         tick: projection.view.tick,
         units: projection.view.units,
+        unitUpdates: projection.unitUpdates,
         removedUnitIds: projection.removedUnitIds,
       };
       client.ws.send(encodeServerMessage(message, this.zbinCtx));

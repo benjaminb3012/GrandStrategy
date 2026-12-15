@@ -256,6 +256,14 @@ const SERVER_MESSAGES: ServerMessage[] = [
       },
     ],
     removedUnitIds: [4],
+    visibleTiles: [987],
+    hiddenTiles: [654],
+    exploredTiles: [987, 654],
+    tileStateUpdates: [
+      { tile: 987, state: 0x2002, terrainByte: 3 },
+      { tile: 654, state: 0x3003, terrainByte: 4 },
+    ],
+    fogSnapshot: true,
     unitUpdates: [
       {
         type: GameUpdateType.Unit,

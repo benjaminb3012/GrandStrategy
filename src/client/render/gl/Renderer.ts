@@ -39,6 +39,7 @@ import { CrosshairPass } from "./passes/CrosshairPass";
 import { DefenseCoveragePass } from "./passes/DefenseCoveragePass";
 import { FalloutBloomPass } from "./passes/FalloutBloomPass";
 import { FalloutLightPass } from "./passes/FalloutLightPass";
+import { FogPass } from "./passes/FogPass";
 import { FxPass } from "./passes/fx-pass";
 import { LightmapPass } from "./passes/LightmapPass";
 import { MapLayerPass } from "./passes/MapLayerPass";
@@ -160,6 +161,7 @@ export class GPURenderer {
   private coordinateGridPass: CoordinateGridPass;
   private spawnOverlayPass: SpawnOverlayPass;
   private smallPlayerGlowPass: SmallPlayerGlowPass;
+  private fogPass: FogPass;
   private inSpawnPhase = false;
 
   // Map-layer passes keyed by layer id, drawn between terrain and territory.
@@ -485,6 +487,7 @@ export class GPURenderer {
       this.res.tileTex,
       this.settings.smallPlayerGlow,
     );
+    this.fogPass = new FogPass(gl, mapW, mapH);
 
     // --- Trail (needs trailTex, paletteTex, effectTex) ---
     this.trailPass = new TrailPass(
@@ -1118,6 +1121,10 @@ export class GPURenderer {
     this.smallPlayerGlowPass.update(set);
   }
 
+  setFogState(state: Uint8Array | null): void {
+    this.fogPass.setState(state);
+  }
+
   // ---------------------------------------------------------------------------
   // Queries
   // ---------------------------------------------------------------------------
@@ -1414,6 +1421,9 @@ export class GPURenderer {
     this.worldTextPass.tick(zoom, textBounds);
     this.worldTextPass.draw(cam, zoom);
 
+    // Fog is deliberately drawn last: it must obscure every map/unit/effect
+    // layer, not just territory colors.
+    this.fogPass.draw(cam);
     gl.disable(gl.BLEND);
   }
 
@@ -1530,6 +1540,7 @@ export class GPURenderer {
     this.moveIndicatorPass.dispose();
     this.nukeTrajectoryPass.dispose();
     this.nukeTelegraphPass.dispose();
+    this.fogPass.dispose();
     this.barPass.dispose();
     disposeGPUResources(this.gl, this.res);
     this.gl.deleteTexture(this.paletteTex);

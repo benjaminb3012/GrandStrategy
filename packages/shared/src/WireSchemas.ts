@@ -746,6 +746,20 @@ export const ServerPlayerViewMessageSchema = z.object({
   ),
   removedUnitIds: zb.uint().array(),
   unitUpdates: ServerUnitUpdateSchema.array(),
+  // Private fog-of-war deltas: visibleTiles contains newly visible cells
+  // (the full set on snapshots), hiddenTiles leaves vision, and exploredTiles
+  // plus tileStateUpdates contain new observations (complete on snapshots).
+  visibleTiles: zb.uint().array(),
+  hiddenTiles: zb.uint().array(),
+  exploredTiles: zb.uint().array(),
+  tileStateUpdates: z.array(
+    z.object({
+      tile: zb.uint(),
+      state: zb.uint(),
+      terrainByte: zb.uint(),
+    }),
+  ),
+  fogSnapshot: z.boolean(),
 });
 
 export const ServerMessageSchema = zb.compile(

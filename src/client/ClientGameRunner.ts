@@ -925,6 +925,13 @@ async function createClientGame(
     worker.cleanup();
     return;
   }
+  const fogEligible =
+    lobbyConfig.gameRecord === undefined &&
+    !config.isReplay() &&
+    !lobbyConfig.spectator &&
+    !config.isIntentionalSpectator() &&
+    (lobbyConfig.gameStartInfo.config.gameType === GameType.Public ||
+      lobbyConfig.gameStartInfo.config.gameType === GameType.Private);
   const gameView = new GameView(
     worker,
     config,
@@ -936,6 +943,7 @@ async function createClientGame(
     lobbyConfig.gameStartInfo.players,
     lobbyConfig.snapshot !== undefined,
     scenarioSnapshot !== undefined,
+    fogEligible,
   );
 
   // Transparent fullscreen overlay used purely as the pointer-event /
@@ -1629,6 +1637,7 @@ export class ClientGameRunner {
     }
     console.log(`clicked cell ${cell}`);
     const tile = this.gameView.ref(cell.x, cell.y);
+    if (!this.gameView.canSeeTile(tile)) return;
     if (
       this.gameView.isLand(tile) &&
       !this.gameView.hasOwner(tile) &&
@@ -1680,6 +1689,7 @@ export class ClientGameRunner {
     }
 
     const tile = this.gameView.ref(cell.x, cell.y);
+    if (!this.gameView.canSeeTile(tile)) return;
 
     if (this.myPlayer === null) {
       if (!this.clientID) return;
@@ -1968,7 +1978,13 @@ export class ClientGameRunner {
   // under the cursor (a keybind).
   private actionTile(tile: TileRef | undefined): TileRef | null {
     if (tile === undefined) return this.getTileUnderCursor();
-    if (!this.isActive || this.gameView.inSpawnPhase()) return null;
+    if (
+      !this.isActive ||
+      this.gameView.inSpawnPhase() ||
+      !this.gameView.canSeeTile(tile)
+    ) {
+      return null;
+    }
     return tile;
   }
 
@@ -1986,7 +2002,8 @@ export class ClientGameRunner {
     if (!this.gameView.isValidCoord(cell.x, cell.y)) {
       return null;
     }
-    return this.gameView.ref(cell.x, cell.y);
+    const tile = this.gameView.ref(cell.x, cell.y);
+    return this.gameView.canSeeTile(tile) ? tile : null;
   }
 
   private canBoatAttack(buildables: BuildableUnit[]): false | TileRef {

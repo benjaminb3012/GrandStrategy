@@ -26,7 +26,7 @@ function playerView(
 
 describe("FogOfWarState", () => {
   it("starts unexplored and applies an initial complete snapshot", () => {
-    const fog = new FogOfWarState(4, 3, new Uint8Array(12).fill(5));
+    const fog = new FogOfWarState(4, 3);
 
     expect(
       fog.visibility.every((state) => state === FogVisibility.Unexplored),
@@ -58,7 +58,7 @@ describe("FogOfWarState", () => {
   });
 
   it("downgrades only cells that leave vision and preserves explored memory", () => {
-    const fog = new FogOfWarState(4, 3, new Uint8Array(12));
+    const fog = new FogOfWarState(4, 3);
 
     fog.apply(
       playerView(1, {
@@ -93,7 +93,7 @@ describe("FogOfWarState", () => {
   });
 
   it("replaces old memory on reconnect snapshots", () => {
-    const fog = new FogOfWarState(4, 3, new Uint8Array(12).fill(2));
+    const fog = new FogOfWarState(4, 3);
 
     fog.apply(
       playerView(10, {
@@ -127,12 +127,12 @@ describe("FogOfWarState", () => {
     expect(fog.visibility[6]).toBe(FogVisibility.Visible);
     expect(fog.tileState[1]).toBe(0);
     expect(fog.tileState[6]).toBe(600);
-    expect(fog.terrainByte(1)).toBe(2);
+    expect(fog.terrainByte(1)).toBe(0);
     expect(fog.terrainByte(6)).toBe(8);
   });
 
   it("rejects out-of-range tile references instead of writing outside the map", () => {
-    const fog = new FogOfWarState(2, 2, new Uint8Array(4));
+    const fog = new FogOfWarState(2, 2);
 
     expect(() =>
       fog.apply(

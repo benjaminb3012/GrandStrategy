@@ -398,10 +398,17 @@ export class EngineConfig extends Config {
           UnitType.Port,
         );
       case UnitType.Radar:
-        return this.costWrapper(
-          (numUnits: number) => Math.floor(5_000 * exp(log(1.5) * numUnits)),
-          UnitType.Radar,
-        );
+        return (_game: Game, player: Player) => {
+          if (
+            player.type() === PlayerType.Human &&
+            this.hasInfiniteGoldFor(player)
+          ) {
+            return 0n;
+          }
+          return BigInt(
+            Math.floor(5_000 * exp(log(1.5) * player.unitsConstructed(UnitType.Radar))),
+          );
+        };
       case UnitType.TransportShip:
       case UnitType.Shell:
       case UnitType.SAMMissile:

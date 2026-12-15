@@ -273,6 +273,7 @@ export class GameView implements GameLike {
     const removed = new Set(message.removedUnitIds);
     const serverTickIsCurrent = message.tick === this.lastUpdate.tick;
     let changed = false;
+    let ownerIndexChanged = false;
 
     for (const [unitId, unit] of this._units) {
       const contact = contacts.get(unitId);
@@ -286,6 +287,7 @@ export class GameView implements GameLike {
         this.motion.unitRemoved(unitId);
         this._units.delete(unitId);
         this._unitStates.delete(unitId);
+        ownerIndexChanged = true;
         this.lastVisibleUnitUpdates.delete(unitId);
         this.lastVisibleUnitTicks.delete(unitId);
         this.toDelete.delete(unitId);
@@ -350,6 +352,8 @@ export class GameView implements GameLike {
       // worker. The server update supplies the last known tile and step.
       if (!ownUnit) this.motion.unitRemoved(unitId);
       unit.update(desired);
+      changed = true;
+      if (ownerChanged) ownerIndexChanged = true;
       if (mustFreezeEnemy) {
         unit.state.pos = contact.tile;
         unit.state.lastPos = contact.tile;
@@ -368,7 +372,7 @@ export class GameView implements GameLike {
       this.lastVisibleUnitTicks.delete(unitId);
     }
     if (changed) {
-      this._unitsByOwnerStale = true;
+      if (ownerIndexChanged) this._unitsByOwnerStale = true;
       const frame = this._frame as {
         -readonly [K in keyof FrameData]: FrameData[K];
       };

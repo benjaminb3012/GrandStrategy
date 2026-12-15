@@ -123,7 +123,11 @@ export class FogOfWarState {
   }
 
   private assertTile(tile: number): void {
-    if (!Number.isSafeInteger(tile) || tile < 0 || tile >= this.visibility.length) {
+    if (
+      !Number.isSafeInteger(tile) ||
+      tile < 0 ||
+      tile >= this.visibility.length
+    ) {
       throw new Error(`fog-of-war tile out of bounds: ${tile}`);
     }
   }

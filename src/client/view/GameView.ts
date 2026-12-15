@@ -177,6 +177,7 @@ export class GameView implements GameLike {
     private _resumedFromSave = false,
     private _startedFromScenario = false,
     private readonly _fogEligible = false,
+    private readonly _localFogEligible = false,
   ) {
     this._map = this._mapData.gameMap;
     this.lastUpdate = null;
@@ -645,6 +646,10 @@ export class GameView implements GameLike {
 
     this.motion.advance(gu.tick, this.plannedUnits);
 
+    if (this._localFogEligible && this._fogOfWar !== null) {
+      this.updateLocalFogOfWar();
+    }
+
     this.populateFrame(gu);
   }
 
@@ -903,6 +908,57 @@ export class GameView implements GameLike {
     frame.tileState = this._fogOfWar.tileState;
     this._firstPopulate = true;
     this._structuresDirty = true;
+  }
+
+  /**
+   * Solo games have no server player_view stream. Build presentation fog from
+   * the local simulation after each tick using the human player's territory
+   * and units as vision sources. Bot simulation continues behind the overlay.
+   */
+  private updateLocalFogOfWar(): void {
+    const player = this._myPlayer;
+    const fog = this._fogOfWar;
+    if (player === null || fog === null || this.inSpawnPhase()) return;
+
+    const visible = new Set<number>();
+    const addVisible = (tile: TileRef): void => {
+      if (this._map.isValidRef(tile)) visible.add(tile);
+    };
+    const neighbors: TileRef[] = new Array(8);
+
+    this._map.forEachTile((tile) => {
+      if ((this._map.tileState(tile) & OWNER_MASK) !== player.smallID()) return;
+      addVisible(tile);
+      const count = this._map.neighbors8(tile, neighbors);
+      for (let i = 0; i < count; i++) addVisible(neighbors[i]);
+    });
+
+    for (const unit of this.unitsOwnedBy(player.smallID())) {
+      this._map.forEachTileInCircle(unit.tile(), 4, (tile) => addVisible(tile));
+    }
+
+    const visibleTiles = [...visible];
+    const tileStateUpdates = visibleTiles.map((tile) => ({
+      tile,
+      state: this._map.tileState(tile),
+      terrainByte: this._map.terrainByte(tile),
+    }));
+    const changes = fog.applyLocalObservation(visibleTiles, tileStateUpdates);
+
+    const changed = new Set(this.updatedTiles);
+    for (const tile of changes.changedTiles) {
+      if (!changed.has(tile)) {
+        this.updatedTiles.push(tile);
+        changed.add(tile);
+      }
+    }
+    const terrainChanged = new Set(this.updatedTerrainTiles);
+    for (const tile of changes.terrainChangedTiles) {
+      if (!terrainChanged.has(tile)) {
+        this.updatedTerrainTiles.push(tile);
+        terrainChanged.add(tile);
+      }
+    }
   }
 
   /** Current server-derived fog visibility, or null until fog is active. */

@@ -307,7 +307,10 @@ describe("server visibility projection", () => {
     const initial = projector.build(game);
     expect(initial.every((view) => view.fogSnapshot)).toBe(true);
 
-    const reconnect = projector.build(game, "rejoin-a" as ClientID);
+    const reconnect = projector.build(game, {
+      onlyClientID: "rejoin-a" as ClientID,
+      fullSnapshotClientID: "rejoin-a" as ClientID,
+    });
     expect(
       reconnect.find((view) => view.clientID === ("rejoin-a" as ClientID))
         ?.fogSnapshot,

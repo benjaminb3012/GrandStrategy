@@ -147,12 +147,12 @@ describe("server visibility projection", () => {
     const ownerView = projections.find((view) => view.clientID === ("radar-owner" as ClientID))!;
     const opponentView = projections.find((view) => view.clientID === ("radar-opponent" as ClientID))!;
 
-    // The radar is at (0, 10): radius 6 includes (6, 10), but not (7, 10).
-    expect(ownerView.visibleTiles).toContain(10 * 30 + 6);
-    expect(ownerView.visibleTiles).not.toContain(10 * 30 + 7);
+    // The radar is at (0, 7): radius 6 includes (6, 7), but not (7, 7).
+    expect(ownerView.visibleTiles).toContain(7 * 30 + 6);
+    expect(ownerView.visibleTiles).not.toContain(7 * 30 + 7);
     expect(ownerView.visibleTiles).toContain(210);
     expect(opponentView.visibleTiles).not.toContain(210);
-    expect(opponentView.visibleTiles).not.toContain(10 * 30 + 6);
+    expect(opponentView.visibleTiles).not.toContain(7 * 30 + 6);
   });
 
   it("does not grant radar coverage while the radar is under construction", () => {
@@ -167,7 +167,7 @@ describe("server visibility projection", () => {
     } as unknown as Game;
 
     const projection = new ServerVisibilityProjector().build(game)[0];
-    expect(projection.visibleTiles).not.toContain(10 * 30 + 6);
+    expect(projection.visibleTiles).not.toContain(7 * 30 + 6);
   });
 
   it("reveals enemies in vision, then preserves only their last known position after they leave", () => {

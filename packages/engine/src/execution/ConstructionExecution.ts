@@ -25,7 +25,6 @@ import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
 import { MirvExecution } from "./MIRVExecution";
 import { MissileSiloExecution } from "./MissileSiloExecution";
-import { NoOpExecution } from "./NoOpExecution";
 import { NukeExecution } from "./NukeExecution";
 import { PortExecution } from "./PortExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
@@ -50,8 +49,6 @@ export function structureExecution(structure: Unit): Execution {
       return new CityExecution(structure);
     case UnitType.Factory:
       return new FactoryExecution(structure);
-    case UnitType.Radar:
-      return new NoOpExecution();
     default:
       throw new Error(`${structure.type()} is not a structure`);
   }
@@ -225,8 +222,11 @@ export class ConstructionExecution implements Execution {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
-      case UnitType.Radar:
         this.mg.addExecution(structureExecution(this.structure!));
+        break;
+      case UnitType.Radar:
+        // Radar is a passive structure. It needs no recurring execution;
+        // avoiding a synthetic no-op execution also keeps snapshots lean.
         break;
       default:
         console.warn(

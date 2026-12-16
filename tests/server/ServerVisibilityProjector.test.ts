@@ -8,10 +8,16 @@ import { ServerVisibilityProjector } from "@openfront/engine-server";
 import type { Game, Player, Unit } from "@openfront/engine/game/Game";
 import { describe, expect, it } from "vitest";
 
-function makeUnit(id: number, owner: Player, tile: number): Unit {
+function makeUnit(
+  id: number,
+  owner: Player,
+  tile: number,
+  type: UnitType = UnitType.TransportShip,
+  underConstruction = false,
+): Unit {
   const update: UnitUpdate = {
     type: GameUpdateType.Unit,
-    unitType: UnitType.TransportShip,
+    unitType: type,
     troops: 30,
     id,
     ownerID: owner.smallID(),
@@ -35,8 +41,9 @@ function makeUnit(id: number, owner: Player, tile: number): Unit {
   return {
     id: () => id,
     owner: () => owner,
-    type: () => UnitType.TransportShip,
+    type: () => type,
     tile: () => tile,
+    isUnderConstruction: () => underConstruction,
     isMarkedForDeletion: () => false,
     toUpdate: () => ({ ...update, pos: tile, lastPos: tile }),
   } as unknown as Unit;
@@ -122,6 +129,45 @@ describe("server visibility projection", () => {
     } as unknown as Game;
 
     expect(new ServerVisibilityProjector().build(game)).toEqual([]);
+  });
+
+  it("gives completed radar coverage only to its owner in each player projection", () => {
+    const owner = makePlayer("radar-owner", 1, new Set());
+    const opponent = makePlayer("radar-opponent", 2, new Set());
+    const radar = makeUnit(90, owner, 210, UnitType.Radar);
+    const game = {
+      ticks: () => 1,
+      inSpawnPhase: () => false,
+      players: () => [owner, opponent],
+      units: () => [radar],
+      map: () => makeMap(30, 30),
+    } as unknown as Game;
+
+    const projections = new ServerVisibilityProjector().build(game);
+    const ownerView = projections.find((view) => view.clientID === ("radar-owner" as ClientID))!;
+    const opponentView = projections.find((view) => view.clientID === ("radar-opponent" as ClientID))!;
+
+    // The radar is at (0, 10): radius 6 includes (6, 10), but not (7, 10).
+    expect(ownerView.visibleTiles).toContain(10 * 30 + 6);
+    expect(ownerView.visibleTiles).not.toContain(10 * 30 + 7);
+    expect(ownerView.visibleTiles).toContain(210);
+    expect(opponentView.visibleTiles).not.toContain(210);
+    expect(opponentView.visibleTiles).not.toContain(10 * 30 + 6);
+  });
+
+  it("does not grant radar coverage while the radar is under construction", () => {
+    const owner = makePlayer("building-radar-owner", 1, new Set());
+    const radar = makeUnit(91, owner, 210, UnitType.Radar, true);
+    const game = {
+      ticks: () => 1,
+      inSpawnPhase: () => false,
+      players: () => [owner],
+      units: () => [radar],
+      map: () => makeMap(30, 30),
+    } as unknown as Game;
+
+    const projection = new ServerVisibilityProjector().build(game)[0];
+    expect(projection.visibleTiles).not.toContain(10 * 30 + 6);
   });
 
   it("reveals enemies in vision, then preserves only their last known position after they leave", () => {

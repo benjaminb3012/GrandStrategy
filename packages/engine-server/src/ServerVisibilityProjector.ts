@@ -161,9 +161,16 @@ export class ServerVisibilityProjector {
       // land. This is intentionally a small fixed radius for every unit type.
       for (const unit of liveUnits) {
         if (unit.owner().smallID() !== player.smallID()) continue;
-        // A completed radar is a stationary reconnaissance structure.
-        // It uses the same authoritative visibility pipeline as every other
-        // owned unit, with its configured +2 tile sight bonus.
+        // A radar only provides reconnaissance once construction is complete.
+        // This calculation runs independently for each authenticated player,
+        // so neither public multiplayer nor private-lobby opponents inherit
+        // another player's radar coverage.
+        if (
+          unit.type() === UnitType.Radar &&
+          unit.isUnderConstruction()
+        ) {
+          continue;
+        }
         const sightRadius =
           unit.type() === UnitType.Radar ? RADAR_SIGHT_RADIUS : UNIT_SIGHT_RADIUS;
         map.forEachTileInCircle(unit.tile(), sightRadius, (tile) => {

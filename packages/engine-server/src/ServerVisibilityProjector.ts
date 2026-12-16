@@ -172,7 +172,9 @@ export class ServerVisibilityProjector {
           continue;
         }
         const sightRadius =
-          unit.type() === UnitType.Radar ? RADAR_SIGHT_RADIUS : UNIT_SIGHT_RADIUS;
+          unit.type() === UnitType.Radar
+            ? RADAR_SIGHT_RADIUS
+            : UNIT_SIGHT_RADIUS;
         map.forEachTileInCircle(unit.tile(), sightRadius, (tile) => {
           addVisible(tile);
         });

@@ -242,10 +242,17 @@ export class Config {
         break;
       case UnitType.City:
       case UnitType.Factory:
-      case UnitType.Radar:
         info = {
           constructionDuration: this.instantBuild() ? 0 : 2 * 10,
           upgradable: true,
+        };
+        break;
+      case UnitType.Radar:
+        // Radars are independent buildings, not upgrades of an existing radar.
+        // Each placement must go through the normal structure build preview
+        // and construction path so multiple radars can be placed separately.
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 2 * 10,
         };
         break;
       case UnitType.TransportShip:

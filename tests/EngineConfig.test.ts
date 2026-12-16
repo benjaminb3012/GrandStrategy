@@ -19,7 +19,6 @@ describe("EngineConfig.unitInfo", () => {
     });
   }
 
-
   it("keeps radars as independently placeable structures", () => {
     const engine = new EngineConfig(
       { instantBuild: false } as unknown as GameConfig,

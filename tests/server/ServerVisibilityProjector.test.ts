@@ -144,8 +144,12 @@ describe("server visibility projection", () => {
     } as unknown as Game;
 
     const projections = new ServerVisibilityProjector().build(game);
-    const ownerView = projections.find((view) => view.clientID === ("radar-owner" as ClientID))!;
-    const opponentView = projections.find((view) => view.clientID === ("radar-opponent" as ClientID))!;
+    const ownerView = projections.find(
+      (view) => view.clientID === ("radar-owner" as ClientID),
+    )!;
+    const opponentView = projections.find(
+      (view) => view.clientID === ("radar-opponent" as ClientID),
+    )!;
 
     // The radar is at (0, 7): radius 6 includes (6, 7), but not (7, 7).
     expect(ownerView.visibleTiles).toContain(7 * 30 + 6);

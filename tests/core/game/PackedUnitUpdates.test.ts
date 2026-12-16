@@ -307,6 +307,45 @@ describe("PackedUnitUpdates", () => {
     expect(unpacked).toEqual(units);
   });
 
+  it("packs and unpacks radar structures without changing existing unit IDs", () => {
+    expect(unitTypeToInt(UnitType.Factory)).toBe(16);
+    expect(unitTypeToInt(UnitType.Radar)).toBe(17);
+    expect(intToUnitType(17)).toBe(UnitType.Radar);
+
+    const radar: UnitUpdate = {
+      type: GameUpdateType.Unit,
+      unitType: UnitType.Radar,
+      troops: 0,
+      id: 70,
+      ownerID: 1,
+      lastOwnerID: undefined,
+      pos: 150,
+      lastPos: 150,
+      isActive: true,
+      reachedTarget: false,
+      targetable: true,
+      markedForDeletion: false,
+      targetUnitId: undefined,
+      targetTile: undefined,
+      health: 100,
+      underConstruction: false,
+      level: 1,
+      hasTrainStation: false,
+      trainType: undefined,
+      loaded: undefined,
+      missileTimerQueue: [],
+    };
+
+    const { packedUnitUpdates, packedMissileTimers } = packUnitUpdatesFn([
+      radar,
+    ]);
+    const decoded = new PackedUnitUpdateDecoder(packedUnitUpdates, 0);
+    expect(decoded.unitType).toBe(UnitType.Radar);
+    expect(unpackUnitUpdatesFn(packedUnitUpdates, packedMissileTimers)).toEqual([
+      radar,
+    ]);
+  });
+
   it("throws on unknown unit type mapping in unitTypeToInt and intToUnitType", () => {
     expect(() =>
       unitTypeToInt("InvalidUnitType" as unknown as UnitType),

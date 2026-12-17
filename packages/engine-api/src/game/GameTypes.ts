@@ -250,7 +250,6 @@ export const Structures = unitTypeGroup([
   UnitType.MissileSilo,
   UnitType.Port,
   UnitType.Factory,
-  UnitType.Radar,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([

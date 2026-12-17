@@ -21,7 +21,6 @@ import {
   UT_FACTORY,
   UT_MISSILE_SILO,
   UT_PORT,
-  UT_RADAR,
   UT_SAM_LAUNCHER,
 } from "../../types";
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
@@ -150,12 +149,6 @@ export class StructurePass {
         this.typeToAtlasCol.set(header.unitTypes[i], col);
       }
     }
-    // Radar has no dedicated sprite in the original game atlas.
-    // Reuse the original factory glyph so all other building icons remain
-    // exactly on the base-game atlas and the radar still has a visible marker.
-    const factoryCol = this.typeToAtlasCol.get(UT_FACTORY);
-    if (factoryCol !== undefined) this.typeToAtlasCol.set(UT_RADAR, factoryCol);
-
     // Compile shaders
     this.program = createProgram(
       gl,

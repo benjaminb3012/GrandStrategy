@@ -889,7 +889,7 @@ test("defense posts and radars are structures without levels, as the document ch
   const { runner } = await engine(newScenarioDocument("Levels", W, H));
   expect(
     Structures.types.filter((t) => !runner.game.unitInfo(t).upgradable),
-  ).toEqual([UnitType.DefensePost, UnitType.Radar]);
+  ).toEqual([UnitType.DefensePost]);
 });
 
 test("a port that loses its shore in one batch of a write goes, and undo keeps the ports the write kept", async () => {

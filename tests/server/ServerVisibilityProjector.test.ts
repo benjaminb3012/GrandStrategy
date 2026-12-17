@@ -131,49 +131,6 @@ describe("server visibility projection", () => {
     expect(new ServerVisibilityProjector().build(game)).toEqual([]);
   });
 
-  it("does not extend fog-of-war visibility for completed radar buildings", () => {
-    const owner = makePlayer("radar-owner", 1, new Set());
-    const opponent = makePlayer("radar-opponent", 2, new Set());
-    const radar = makeUnit(90, owner, 210, UnitType.Radar);
-    const game = {
-      ticks: () => 1,
-      inSpawnPhase: () => false,
-      players: () => [owner, opponent],
-      units: () => [radar],
-      map: () => makeMap(30, 30),
-    } as unknown as Game;
-
-    const projections = new ServerVisibilityProjector().build(game);
-    const ownerView = projections.find(
-      (view) => view.clientID === ("radar-owner" as ClientID),
-    )!;
-    const opponentView = projections.find(
-      (view) => view.clientID === ("radar-opponent" as ClientID),
-    )!;
-
-    // Radar uses the same ordinary unit sight radius (4) as every other unit.
-    expect(ownerView.visibleTiles).toContain(7 * 30 + 4);
-    expect(ownerView.visibleTiles).not.toContain(7 * 30 + 5);
-    expect(opponentView.visibleTiles).not.toContain(210);
-    expect(opponentView.visibleTiles).not.toContain(7 * 30 + 4);
-  });
-
-  it("does not extend fog-of-war visibility while under construction either", () => {
-    const owner = makePlayer("building-radar-owner", 1, new Set());
-    const radar = makeUnit(91, owner, 210, UnitType.Radar, true);
-    const game = {
-      ticks: () => 1,
-      inSpawnPhase: () => false,
-      players: () => [owner],
-      units: () => [radar],
-      map: () => makeMap(30, 30),
-    } as unknown as Game;
-
-    const projection = new ServerVisibilityProjector().build(game)[0];
-    expect(projection.visibleTiles).toContain(7 * 30 + 4);
-    expect(projection.visibleTiles).not.toContain(7 * 30 + 5);
-  });
-
   it("reveals enemies in vision, then preserves only their last known position after they leave", () => {
     const ownedTiles = new Set([10]);
     const viewer = makePlayer("viewer", 1, ownedTiles);

@@ -15,7 +15,6 @@ import {
   sendCheckin,
 } from "./ClusterCheckin";
 import { getDescriptor } from "./DesktopRelease";
-import { registerFlockosWarsAccountPage } from "./FlockosWarsAccountPage";
 import { registerFlockosWarsAuthRoutes } from "./FlockosWarsAuth";
 import {
   coordinatorUrl,
@@ -156,7 +155,6 @@ app.use("/api", (_req, res, next) => {
 
 // FlockosWars account endpoints must be mounted on the HTTP master.
 registerFlockosWarsAuthRoutes(app);
-registerFlockosWarsAccountPage(app);
 
 // Start the master process
 export async function startMaster() {

@@ -78,7 +78,6 @@ import {
   provisionalProgress,
   scoredGames,
 } from "./ProvisionalProgress";
-import { steamSDK } from "./SteamSDK";
 import { playerProfileUrl } from "./utilities/PlayerProfileUrl";
 import { currentPagePath, translateText } from "./Utils";
 
@@ -123,7 +122,14 @@ export class AccountModal extends BaseModal {
   @state() private flockosPasswordConfirm = "";
   @state() private flockosAuthBusy = false;
   @state() private flockosAuthError: string | null = null;
-  @state() private flockosAccount: { id: string; username: string } | null = null;
+  @state() private flockosAccount: { id: string; username: string } | null =
+    null;
+  @state() private flockosProfile: {
+    experience: number | string;
+    level: number | string;
+    games_played: number | string;
+    games_won: number | string;
+  } | null = null;
   @state() private isLoadingUser: boolean = false;
   // Counts openings, to key the profile card's and the Progression tab's
   // once-per-open flourish.
@@ -1223,42 +1229,139 @@ export class AccountModal extends BaseModal {
   }
 
   private renderLoginOptions(): TemplateResult {
-    const fieldClass = "w-full px-4 py-3 bg-[#101827] border border-[#B7C4D8]/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-[#D6A84B]/50 focus:border-[#D6A84B] transition-all";
-    const primaryClass = "w-full px-5 py-3 rounded-xl bg-[#D6A84B] text-[#101827] font-extrabold tracking-wide hover:bg-[#E8C878] disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
+    const fieldClass =
+      "w-full px-4 py-3 bg-[#101827] border border-[#B7C4D8]/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-[#D6A84B]/50 focus:border-[#D6A84B] transition-all";
+    const primaryClass =
+      "w-full px-5 py-3 rounded-xl bg-[#D6A84B] text-[#101827] font-extrabold tracking-wide hover:bg-[#E8C878] disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
     return html`
       <div class="flex items-center justify-center p-6 min-h-full">
-        <div class="w-full max-w-md rounded-2xl border border-[#D6A84B]/25 bg-[#101827] p-7 shadow-2xl">
+        <div
+          class="w-full max-w-md rounded-2xl border border-[#D6A84B]/25 bg-[#101827] p-7 shadow-2xl"
+        >
           <div class="text-center mb-7">
-            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D6A84B]/30 bg-[#D6A84B]/10 text-2xl font-black text-[#E8C878]">F</div>
-            <h2 class="text-2xl font-black tracking-wide text-white">FLOCKOS<span class="text-[#D6A84B]">WARS</span></h2>
-            <p class="mt-2 text-sm text-[#B7C4D8]">Connecte-toi pour retrouver ton compte.</p>
+            <div
+              class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D6A84B]/30 bg-[#D6A84B]/10 text-2xl font-black text-[#E8C878]"
+            >
+              F
+            </div>
+            <h2 class="text-2xl font-black tracking-wide text-white">
+              FLOCKOS<span class="text-[#D6A84B]">WARS</span>
+            </h2>
+            <p class="mt-2 text-sm text-[#B7C4D8]">
+              Connecte-toi pour retrouver ton compte.
+            </p>
           </div>
           ${this.flockosAuthError ? html`<div role="alert" class="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">${this.flockosAuthError}</div>` : nothing}
-          ${this.flockosAuthMode === "choice" ? html`
-            <div class="space-y-3">
-              <button class="${primaryClass}" @click=${() => { this.flockosAuthMode = "login"; this.flockosAuthError = null; }}>Se connecter</button>
-              <button class="w-full rounded-xl border border-[#D6A84B]/50 px-5 py-3 font-bold text-[#E8C878] hover:bg-[#D6A84B]/10 transition-colors" @click=${() => { this.flockosAuthMode = "register"; this.flockosAuthError = null; }}>Créer un compte</button>
-            </div>
-          ` : html`
-            <form class="space-y-4" @submit=${(e: Event) => { e.preventDefault(); void this.submitFlockosAuth(); }}>
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-white">${this.flockosAuthMode === "register" ? "Créer un compte" : "Se connecter"}</h3>
-                <button type="button" class="text-sm text-[#E8C878] hover:underline" @click=${() => { this.flockosAuthMode = "choice"; this.flockosAuthError = null; }}>Retour</button>
-              </div>
-              <label class="block space-y-2 text-sm font-semibold text-[#B7C4D8]">Pseudo
-                <input class="${fieldClass}" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" required .value=${this.flockosUsername} @input=${(e: Event) => this.flockosUsername = (e.target as HTMLInputElement).value} placeholder="Ton pseudo" />
-              </label>
-              <label class="block space-y-2 text-sm font-semibold text-[#B7C4D8]">Mot de passe
-                <input class="${fieldClass}" type="password" autocomplete=${this.flockosAuthMode === "register" ? "new-password" : "current-password"} minlength="8" maxlength="128" required .value=${this.flockosPassword} @input=${(e: Event) => this.flockosPassword = (e.target as HTMLInputElement).value} placeholder="8 caractères minimum" />
-              </label>
-              ${this.flockosAuthMode === "register" ? html`
-                <label class="block space-y-2 text-sm font-semibold text-[#B7C4D8]">Confirmer le mot de passe
-                  <input class="${fieldClass}" type="password" autocomplete="new-password" minlength="8" maxlength="128" required .value=${this.flockosPasswordConfirm} @input=${(e: Event) => this.flockosPasswordConfirm = (e.target as HTMLInputElement).value} placeholder="Répète ton mot de passe" />
-                </label>` : nothing}
-              <button class="${primaryClass}" type="submit" ?disabled=${this.flockosAuthBusy}>${this.flockosAuthBusy ? "Patiente..." : this.flockosAuthMode === "register" ? "Créer mon compte" : "Connexion"}</button>
-            </form>
-          `}
-          <p class="mt-6 text-center text-xs text-[#B7C4D8]/60">Pseudo de 3 à 24 caractères. Mot de passe de 8 caractères minimum.</p>
+          ${
+            this.flockosAuthMode === "choice"
+              ? html`
+                  <div class="space-y-3">
+                    <button
+                      class="${primaryClass}"
+                      @click=${() => {
+                        this.flockosAuthMode = "login";
+                        this.flockosAuthError = null;
+                      }}
+                    >
+                      Se connecter
+                    </button>
+                    <button
+                      class="w-full rounded-xl border border-[#D6A84B]/50 px-5 py-3 font-bold text-[#E8C878] hover:bg-[#D6A84B]/10 transition-colors"
+                      @click=${() => {
+                        this.flockosAuthMode = "register";
+                        this.flockosAuthError = null;
+                      }}
+                    >
+                      Créer un compte
+                    </button>
+                  </div>
+                `
+              : html`
+                  <form
+                    class="space-y-4"
+                    @submit=${(e: Event) => {
+                      e.preventDefault();
+                      void this.submitFlockosAuth();
+                    }}
+                  >
+                    <div class="flex items-center justify-between">
+                      <h3 class="text-lg font-bold text-white">
+                        ${this.flockosAuthMode === "register" ? "Créer un compte" : "Se connecter"}
+                      </h3>
+                      <button
+                        type="button"
+                        class="text-sm text-[#E8C878] hover:underline"
+                        @click=${() => {
+                          this.flockosAuthMode = "choice";
+                          this.flockosAuthError = null;
+                        }}
+                      >
+                        Retour
+                      </button>
+                    </div>
+                    <label
+                      class="block space-y-2 text-sm font-semibold text-[#B7C4D8]"
+                      >Pseudo
+                      <input
+                        class="${fieldClass}"
+                        type="text"
+                        autocomplete="username"
+                        minlength="3"
+                        maxlength="24"
+                        pattern="[A-Za-z0-9_]+"
+                        required
+                        .value=${this.flockosUsername}
+                        @input=${(e: Event) => (this.flockosUsername = (e.target as HTMLInputElement).value)}
+                        placeholder="Ton pseudo"
+                      />
+                    </label>
+                    <label
+                      class="block space-y-2 text-sm font-semibold text-[#B7C4D8]"
+                      >Mot de passe
+                      <input
+                        class="${fieldClass}"
+                        type="password"
+                        autocomplete=${this.flockosAuthMode === "register" ? "new-password" : "current-password"}
+                        minlength="8"
+                        maxlength="128"
+                        required
+                        .value=${this.flockosPassword}
+                        @input=${(e: Event) => (this.flockosPassword = (e.target as HTMLInputElement).value)}
+                        placeholder="8 caractères minimum"
+                      />
+                    </label>
+                    ${
+                      this.flockosAuthMode === "register"
+                        ? html` <label
+                            class="block space-y-2 text-sm font-semibold text-[#B7C4D8]"
+                            >Confirmer le mot de passe
+                            <input
+                              class="${fieldClass}"
+                              type="password"
+                              autocomplete="new-password"
+                              minlength="8"
+                              maxlength="128"
+                              required
+                              .value=${this.flockosPasswordConfirm}
+                              @input=${(e: Event) => (this.flockosPasswordConfirm = (e.target as HTMLInputElement).value)}
+                              placeholder="Répète ton mot de passe"
+                            />
+                          </label>`
+                        : nothing
+                    }
+                    <button
+                      class="${primaryClass}"
+                      type="submit"
+                      ?disabled=${this.flockosAuthBusy}
+                    >
+                      ${this.flockosAuthBusy ? "Patiente..." : this.flockosAuthMode === "register" ? "Créer mon compte" : "Connexion"}
+                    </button>
+                  </form>
+                `
+          }
+          <p class="mt-6 text-center text-xs text-[#B7C4D8]/60">
+            Pseudo de 3 à 24 caractères. Mot de passe de 8 caractères minimum.
+          </p>
         </div>
       </div>
     `;
@@ -1266,36 +1369,71 @@ export class AccountModal extends BaseModal {
 
   private async submitFlockosAuth(): Promise<void> {
     if (this.flockosAuthBusy) return;
-    if (this.flockosAuthMode === "register" && this.flockosPassword !== this.flockosPasswordConfirm) {
+    if (
+      this.flockosAuthMode === "register" &&
+      this.flockosPassword !== this.flockosPasswordConfirm
+    ) {
       this.flockosAuthError = "Les deux mots de passe ne correspondent pas.";
       return;
     }
     this.flockosAuthBusy = true;
     this.flockosAuthError = null;
     try {
-      const response = await fetch(`/api/auth/${this.flockosAuthMode}`, {
+      const response = await fetch(`/w0/api/auth/${this.flockosAuthMode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ username: this.flockosUsername, password: this.flockosPassword }),
+        body: JSON.stringify({
+          username: this.flockosUsername,
+          password: this.flockosPassword,
+        }),
       });
-      const result = await response.json().catch(() => ({})) as {
+      const result = (await response.json().catch(() => ({}))) as {
+        user?: { id: string; username: string; createdAt?: string };
         account?: { id: string; username: string };
         message?: string;
         error?: string;
       };
-      if (!response.ok || !result.account) {
-        this.flockosAuthError = result.message ?? (result.error === "username_taken" ? "Ce pseudo est déjà utilisé." : "Connexion impossible. Vérifie tes identifiants.");
+      const authenticatedUser = result.user ?? result.account;
+      if (!response.ok || !authenticatedUser) {
+        this.flockosAuthError =
+          result.message ??
+          {
+            username_taken: "Ce pseudo est déjà utilisé.",
+            invalid_username:
+              "Le pseudo doit contenir entre 3 et 24 caractères (lettres, chiffres ou _).",
+            invalid_password:
+              "Le mot de passe doit contenir entre 8 et 128 caractères.",
+            database_unavailable:
+              "La base de données est temporairement indisponible. Réessaie dans un instant.",
+            registration_failed:
+              "La création du compte a échoué côté serveur. Réessaie dans un instant.",
+            server_error:
+              "Le serveur a rencontré une erreur pendant la création du compte.",
+            too_many_attempts:
+              "Trop de tentatives. Attends 15 minutes avant de réessayer.",
+          }[result.error ?? ""] ??
+          `Erreur serveur (${response.status}). Vérifie les informations et réessaie.`;
         return;
       }
-      this.flockosAccount = result.account;
+      this.flockosAccount = {
+        id: authenticatedUser.id,
+        username: authenticatedUser.username,
+      };
+      document.dispatchEvent(
+        new CustomEvent("flockosAccountChanged", {
+          detail: this.flockosAccount,
+        }),
+      );
+      void this.loadFlockosProfile();
       this.flockosPassword = "";
       this.flockosPasswordConfirm = "";
       this.flockosAuthMode = "choice";
       this.requestUpdate();
     } catch (error) {
       console.error("FlockosWars account request failed", error);
-      this.flockosAuthError = "Le serveur est injoignable. Réessaie dans quelques instants.";
+      this.flockosAuthError =
+        "Le serveur est injoignable. Réessaie dans quelques instants.";
     } finally {
       this.flockosAuthBusy = false;
     }
@@ -1304,20 +1442,101 @@ export class AccountModal extends BaseModal {
   private renderFlockosAccount(): TemplateResult {
     return html`
       <div class="flex min-h-full items-center justify-center p-6">
-        <div class="w-full max-w-md rounded-2xl border border-[#D6A84B]/25 bg-[#101827] p-8 text-center">
-          <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#4C9B87]/15 text-2xl text-[#4C9B87]">✓</div>
+        <div
+          class="w-full max-w-md rounded-2xl border border-[#D6A84B]/25 bg-[#101827] p-8 text-center"
+        >
+          <div
+            class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#4C9B87]/15 text-2xl text-[#4C9B87]"
+          >
+            ✓
+          </div>
           <h2 class="text-xl font-black text-white">Connecté à FlockosWars</h2>
-          <p class="mt-3 text-sm text-[#B7C4D8]">Bienvenue, <strong class="text-[#E8C878]">${this.flockosAccount?.username}</strong>.</p>
-          <p class="mt-4 text-xs text-[#B7C4D8]/70">Ton compte est créé et ta session est active. La liaison avec l'identité de joueur et la progression en partie reste à finaliser.</p>
-          <button class="mt-7 w-full rounded-xl border border-red-400/30 px-5 py-3 font-bold text-red-200 hover:bg-red-500/10" @click=${this.handleFlockosLogout}>Se déconnecter</button>
+          <p class="mt-3 text-sm text-[#B7C4D8]">
+            Bienvenue,
+            <strong class="text-[#E8C878]"
+              >${this.flockosAccount?.username}</strong
+            >.
+          </p>
+          <p class="mt-4 text-xs text-[#B7C4D8]/70">
+            Ton compte FlockosWars est actif. Tes données de profil et de
+            progression sont enregistrées.
+          </p>
+          ${
+            this.flockosProfile
+              ? html` <div class="mt-6 grid grid-cols-2 gap-3 text-left">
+                  <div class="rounded-xl bg-white/5 p-3">
+                    <p class="text-xs text-[#B7C4D8]">Niveau</p>
+                    <p class="mt-1 text-xl font-black text-[#E8C878]">
+                      ${this.flockosProfile.level}
+                    </p>
+                  </div>
+                  <div class="rounded-xl bg-white/5 p-3">
+                    <p class="text-xs text-[#B7C4D8]">Expérience</p>
+                    <p class="mt-1 text-xl font-black text-white">
+                      ${this.flockosProfile.experience}
+                    </p>
+                  </div>
+                  <div class="rounded-xl bg-white/5 p-3">
+                    <p class="text-xs text-[#B7C4D8]">Parties jouées</p>
+                    <p class="mt-1 text-xl font-black text-white">
+                      ${this.flockosProfile.games_played}
+                    </p>
+                  </div>
+                  <div class="rounded-xl bg-white/5 p-3">
+                    <p class="text-xs text-[#B7C4D8]">Victoires</p>
+                    <p class="mt-1 text-xl font-black text-white">
+                      ${this.flockosProfile.games_won}
+                    </p>
+                  </div>
+                </div>`
+              : html`<p class="mt-4 text-xs text-[#B7C4D8]/60">
+                  Chargement du profil…
+                </p>`
+          }
+          <button
+            class="mt-7 w-full rounded-xl border border-red-400/30 px-5 py-3 font-bold text-red-200 hover:bg-red-500/10"
+            @click=${this.handleFlockosLogout}
+          >
+            Se déconnecter
+          </button>
         </div>
       </div>
     `;
   }
 
+  private async loadFlockosProfile(): Promise<void> {
+    try {
+      const response = await fetch("/w0/api/profile", {
+        credentials: "include",
+      });
+      if (!response.ok) return;
+      const result = (await response.json()) as {
+        profile?: {
+          experience: number | string;
+          level: number | string;
+          games_played: number | string;
+          games_won: number | string;
+        };
+      };
+      if (result.profile) {
+        this.flockosProfile = result.profile;
+        this.requestUpdate();
+      }
+    } catch (error) {
+      console.warn("FlockosWars profile request failed", error);
+    }
+  }
+
   private async handleFlockosLogout(): Promise<void> {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
+    await fetch("/w0/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => undefined);
     this.flockosAccount = null;
+    document.dispatchEvent(
+      new CustomEvent("flockosAccountChanged", { detail: null }),
+    );
+    this.flockosProfile = null;
     this.flockosAuthMode = "choice";
     this.requestUpdate();
   }
@@ -1437,11 +1656,26 @@ export class AccountModal extends BaseModal {
 
     this.refreshPortalUser();
 
-    void fetch("/api/auth/me", { credentials: "include" })
-      .then(async (response) => response.ok ? response.json() as Promise<{ account: { id: string; username: string } }> : null)
+    void fetch("/w0/api/auth/me", { credentials: "include" })
+      .then(async (response) =>
+        response.ok
+          ? (response.json() as Promise<{
+              user: { id: string; username: string };
+            }>)
+          : null,
+      )
       .then((result) => {
-        if (result?.account) {
-          this.flockosAccount = result.account;
+        if (result?.user) {
+          this.flockosAccount = {
+            id: result.user.id,
+            username: result.user.username,
+          };
+          document.dispatchEvent(
+            new CustomEvent("flockosAccountChanged", {
+              detail: this.flockosAccount,
+            }),
+          );
+          void this.loadFlockosProfile();
           this.requestUpdate();
         }
       })

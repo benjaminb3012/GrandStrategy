@@ -37,6 +37,12 @@ function navAccountInstances(): NavAccountElements[] {
 // created later (a re-rendered play page, a menu that reconnects), so they need
 // something to read instead of a dispatch they missed.
 let lastUserMeResponse: UserMeResponse | false | null = null;
+let flockosUsername: string | null = null;
+
+export function setFlockosAccountUsername(username: string | null): void {
+  flockosUsername = username;
+  if (lastUserMeResponse !== null) updateAccountNavButton(lastUserMeResponse);
+}
 
 /** The last resolved /users/@me response, or null before auth resolves. */
 export function latestUserMeResponse(): UserMeResponse | false | null {
@@ -123,6 +129,7 @@ function updateInstance(
   };
 
   const showSignIn = () => {
+    signInTextEl?.setAttribute("data-i18n", "main.sign_in");
     avatarEl?.classList.add("hidden");
     personIconEl?.classList.remove("hidden");
     emailBadgeEl?.classList.add("hidden");
@@ -200,5 +207,20 @@ function updateInstance(
     return;
   }
 
+  if (flockosUsername) {
+    avatarEl?.classList.add("hidden");
+    personIconEl?.classList.remove("hidden");
+    emailBadgeEl?.classList.add("hidden");
+    if (signInTextEl) {
+      signInTextEl.removeAttribute("data-i18n");
+      signInTextEl.textContent = flockosUsername;
+      signInTextEl.classList.toggle(
+        "hidden",
+        !trigger.hasAttribute("data-account-border"),
+      );
+    }
+    setBordered(false);
+    return;
+  }
   showSignIn();
 }

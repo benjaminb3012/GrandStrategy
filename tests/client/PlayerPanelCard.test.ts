@@ -108,8 +108,6 @@ function player(
     clanTag: () => "UN",
     type: () => type,
     clientID: () => clientID,
-    isTraitor: () => false,
-    getTraitorRemainingTicks: () => 0,
     cosmetics: { flag: "/flags/gb.svg" },
   } as unknown as PlayerView;
 }
@@ -142,7 +140,7 @@ describe("player panel: the compact card", () => {
       playerCardOf: (id: string) => ({ card: cards[id] }),
     };
     (panel as any).renderTraitorBadge = () => "TRAITOR-BADGE";
-    (panel as any).renderRelationPill = () => "RELATION-PILL";
+    (panel as any).renderRelationPillIfNation = () => "RELATION-PILL";
   });
   afterEach(() => vi.restoreAllMocks());
 

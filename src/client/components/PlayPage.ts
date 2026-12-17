@@ -1,11 +1,12 @@
+import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import "./CosmeticBackground";
-import "../CountrySelection";
 import "./JingleJamBanner";
 import "./NavAccountMenu";
 import "./NavUtilityIcons";
 import "./NewsBox";
+import "./SteamWishlist";
 import "./StreamingNow";
 
 @customElement("play-page")
@@ -58,11 +59,11 @@ export class PlayPage extends LitElement {
             <div
               class="col-start-2 flex items-center justify-center text-malibu-blue min-w-0"
             >
-              <span
-                class="whitespace-nowrap text-sm font-black tracking-[0.08em] text-white sm:text-base"
-                aria-label="GrandStrategy"
-                >GRAND<span class="text-sky-400">STRATEGY</span></span
-              >
+              <img
+                src=${assetUrl("images/OpenFrontLogo.svg")}
+                alt="OpenFront"
+                class="h-full w-auto"
+              />
             </div>
 
             <!-- Right slot: bell, help, settings and the profile control. The menu is
@@ -111,7 +112,6 @@ export class PlayPage extends LitElement {
                 <username-input
                   class="flex-1 min-w-0 h-10 sm:h-[50px] sm:compact:h-[38px]"
                 ></username-input>
-                <country-selection class="shrink-0"></country-selection>
               </div>
             </div>
           </div>
@@ -124,6 +124,12 @@ export class PlayPage extends LitElement {
         </div>
 
         <game-mode-selector></game-mode-selector>
+
+        <!-- Desktop gets the compact footer button instead. -->
+        <steam-wishlist
+          campaign="home_mobile"
+          class="block px-2 pb-4 lg:hidden"
+        ></steam-wishlist>
       </div>
     `;
   }

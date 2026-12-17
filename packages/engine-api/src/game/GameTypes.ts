@@ -220,7 +220,6 @@ export enum UnitType {
   MIRVWarhead = "MIRV Warhead",
   Train = "Train",
   Factory = "Factory",
-  Radar = "Radar",
 }
 
 export enum TrainType {

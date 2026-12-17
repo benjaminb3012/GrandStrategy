@@ -205,8 +205,7 @@
       "missile_silo": "Utilisé pour lancer des bombes nucléaires",
       "port": "Envoie des bateaux de commerce pour produire de l'or",
       "sam_launcher": "Protège contre les bombes nucléaires",
-      "warship": "Capture les bateaux de commerce, détruit les navires de guerre et les bateaux de transport",
-      "radar": "Augmente la portée de vision de ton territoire"
+      "warship": "Capture les bateaux de commerce, détruit les navires de guerre et les bateaux de transport"
     },
     "not_enough_money": "Pas assez d'argent",
     "upgrade_amount": "x{amount}",
@@ -2601,8 +2600,7 @@
     "missile_silo": "Silo à missiles",
     "port": "Port",
     "sam_launcher": "Lanceur de SAM",
-    "warship": "Navire de guerre",
-    "radar": "Radar"
+    "warship": "Navire de guerre"
   },
   "update_available": {
     "desktop": "Une nouvelle version d’OpenFront est disponible. Elle sera téléchargée en arrière-plan ; une fois prête, rechargez la page depuis la barre de mise à jour.",

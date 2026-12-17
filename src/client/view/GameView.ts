@@ -35,7 +35,6 @@ import { TerrainMapData } from "@openfront/engine-lib/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "@openfront/engine-lib/game/TerraNulliusImpl";
 import { UnitGrid } from "@openfront/engine-lib/game/UnitGrid";
 import type { PlayerCard } from "@openfront/shared/PlayerCardSchemas";
-import type { ServerPlayerViewMessage } from "@openfront/shared/WireSchemas";
 import { PlayerCosmetics, WirePlayer } from "@openfront/shared/WireSchemas";
 import { computeAllianceClusters } from "../render/frame/derive/AllianceClusters";
 import { extractAttackRings } from "../render/frame/derive/AttackRings";
@@ -46,7 +45,6 @@ import { RailroadCache } from "../render/frame/RailroadCache";
 import type { SpiralParams } from "../render/frame/SpiralTrails";
 import { SpiralTrails } from "../render/frame/SpiralTrails";
 import { TrailManager } from "../render/frame/TrailManager";
-import { FALLOUT_BIT, OWNER_MASK } from "../render/gl/utils/TileCodec";
 import type { FrameData, NameEntry } from "../render/types";
 import { STRUCTURE_TYPES, TRAIL_TYPES } from "../render/types";
 import { UserSettings } from "../UserSettings";
@@ -58,7 +56,6 @@ import {
   applyPackedPlayerStats,
   embargoSmallIDs,
 } from "./EntityState";
-import { FogOfWarState } from "./FogOfWarState";
 import {
   MotionPlanResolver,
   type GridMotionPlan,
@@ -87,9 +84,6 @@ export class GameView implements GameLike {
     import("../render/types").PlayerState
   >();
   private _unitStates = new Map<number, import("../render/types").UnitState>();
-  /** Last server-confirmed state for each currently visible contact. */
-  private lastVisibleUnitUpdates = new Map<number, UnitUpdate>();
-  private lastVisibleUnitTicks = new Map<number, number>();
   /** smallID → team, for the renderer's relation matrix (team games). */
   private _teams = new Map<number, string>();
   private _teamClanTags: Map<Team, string | null> | null = null;
@@ -160,10 +154,6 @@ export class GameView implements GameLike {
   private _cosmeticVisibility: CosmeticVisibility = readCosmeticVisibility();
 
   private _map: GameMap;
-  /** Created only after this player receives a private server fog snapshot. */
-  private _fogOfWar: FogOfWarState | null = null;
-  private lastFogTick = -1;
-  private lastFogSnapshotTick = -1;
 
   constructor(
     public worker: WorkerClient,
@@ -176,8 +166,6 @@ export class GameView implements GameLike {
     humans: WirePlayer[],
     private _resumedFromSave = false,
     private _startedFromScenario = false,
-    private readonly _fogEligible = false,
-    private readonly _localFogEligible = false,
   ) {
     this._map = this._mapData.gameMap;
     this.lastUpdate = null;
@@ -265,157 +253,6 @@ export class GameView implements GameLike {
     return (this.lastUpdate?.pendingTurns ?? 0) > 1;
   }
 
-  /**
-   * Apply the private server visibility projection to the rendered view.
-   *
-   * This is a presentation filter only while the local deterministic worker
-   * remains enabled; it does not remove omniscient data from that worker.
-   */
-  public applyServerPlayerView(message: ServerPlayerViewMessage): boolean {
-    if (this.lastUpdate === null || message.tick > this.lastUpdate.tick) {
-      return false;
-    }
-
-    if (this._fogEligible) {
-      const isNewFogTick = message.tick > this.lastFogTick;
-      const isNewSnapshot =
-        message.fogSnapshot && message.tick !== this.lastFogSnapshotTick;
-      if (this._fogOfWar === null || isNewFogTick || isNewSnapshot) {
-        this.activateFogOfWar();
-
-        const changes = this._fogOfWar!.apply(message);
-        const tileRefs = new Set(this.updatedTiles);
-        for (const tile of changes.changedTiles) {
-          if (!tileRefs.has(tile)) {
-            this.updatedTiles.push(tile);
-            tileRefs.add(tile);
-          }
-        }
-        const terrainRefs = new Set(this.updatedTerrainTiles);
-        for (const tile of changes.terrainChangedTiles) {
-          if (!terrainRefs.has(tile)) {
-            this.updatedTerrainTiles.push(tile);
-            terrainRefs.add(tile);
-          }
-        }
-        this.lastFogTick = Math.max(this.lastFogTick, message.tick);
-        if (message.fogSnapshot) this.lastFogSnapshotTick = message.tick;
-      }
-    }
-
-    const contacts = new Map(message.units.map((unit) => [unit.unitId, unit]));
-    const updates = new Map(message.unitUpdates.map((unit) => [unit.id, unit]));
-    const removed = new Set(message.removedUnitIds);
-    const serverTickIsCurrent = message.tick === this.lastUpdate.tick;
-    let changed = false;
-    let ownerIndexChanged = false;
-
-    for (const [unitId, unit] of this._units) {
-      const contact = contacts.get(unitId);
-      const serverUpdate = updates.get(unitId);
-      if (
-        contact === undefined ||
-        removed.has(unitId) ||
-        serverUpdate === undefined
-      ) {
-        this.unitGrid.removeUnit(unit);
-        this.motion.unitRemoved(unitId);
-        this._units.delete(unitId);
-        this._unitStates.delete(unitId);
-        ownerIndexChanged = true;
-        this.lastVisibleUnitUpdates.delete(unitId);
-        this.lastVisibleUnitTicks.delete(unitId);
-        this.toDelete.delete(unitId);
-        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
-        changed = true;
-        continue;
-      }
-
-      const ownUnit =
-        this._myPlayer !== null &&
-        contact.ownerSmallId === this._myPlayer.smallID();
-
-      // Own units stay responsive to local input while a server frame is in
-      // flight. Enemy units are never allowed to advance beyond their latest
-      // server-confirmed observation.
-      if (ownUnit && !serverTickIsCurrent) continue;
-
-      const mustFreezeEnemy =
-        !ownUnit && (!contact.isCurrent || !serverTickIsCurrent);
-      const desired: UnitUpdate = mustFreezeEnemy
-        ? {
-            ...serverUpdate,
-            pos: contact.tile,
-            lastPos: contact.tile,
-            targetTile: undefined,
-            targetUnitId: undefined,
-            missileTimerQueue: [...serverUpdate.missileTimerQueue],
-            nukeState: serverUpdate.nukeState
-              ? {
-                  targetedBySam: serverUpdate.nukeState.targetedBySam,
-                  waitTicks: serverUpdate.nukeState.waitTicks,
-                }
-              : undefined,
-            warshipState: serverUpdate.warshipState
-              ? {
-                  ...serverUpdate.warshipState,
-                  patrolTile: undefined,
-                  retreatPort: undefined,
-                  isInCombat: false,
-                }
-              : undefined,
-          }
-        : serverUpdate;
-
-      if (!ownUnit) {
-        this.lastVisibleUnitUpdates.set(unitId, {
-          ...serverUpdate,
-          missileTimerQueue: [...serverUpdate.missileTimerQueue],
-          pos: contact.tile,
-          lastPos: contact.tile,
-        });
-        this.lastVisibleUnitTicks.set(unitId, contact.lastSeenTick);
-      }
-
-      const tileChanged = unit.tile() !== desired.pos;
-      const ownerChanged = unit.state.ownerID !== desired.ownerID;
-      const activeChanged = unit.isActive() !== desired.isActive;
-      const needsReindex = tileChanged || ownerChanged || activeChanged;
-
-      if (needsReindex) this.unitGrid.removeUnit(unit);
-      // Enemy movement plans are deliberately not trusted from the local
-      // worker. The server update supplies the last known tile and step.
-      if (!ownUnit) this.motion.unitRemoved(unitId);
-      unit.update(desired);
-      changed = true;
-      if (ownerChanged) ownerIndexChanged = true;
-      if (mustFreezeEnemy) {
-        unit.state.pos = contact.tile;
-        unit.state.lastPos = contact.tile;
-        unit.lastPos.length = 0;
-        unit.lastPos.push(contact.tile);
-      }
-      if (needsReindex && unit.isActive()) this.unitGrid.addUnit(unit);
-      if (tileChanged || ownerChanged) {
-        if (STRUCTURE_TYPES.has(unit.type())) this._structuresDirty = true;
-        changed = true;
-      }
-    }
-
-    for (const unitId of removed) {
-      this.lastVisibleUnitUpdates.delete(unitId);
-      this.lastVisibleUnitTicks.delete(unitId);
-    }
-    if (changed) {
-      if (ownerIndexChanged) this._unitsByOwnerStale = true;
-      const frame = this._frame as {
-        -readonly [K in keyof FrameData]: FrameData[K];
-      };
-      frame.structuresDirty = this._structuresDirty;
-    }
-    return true;
-  }
-
   public update(gu: GameUpdateViewData) {
     // Unit set/ownership changes below; rebuild the owner index on demand.
     this._unitsByOwnerStale = true;
@@ -435,13 +272,9 @@ export class GameView implements GameLike {
       const tile = packed[i];
       const state = packed[i + 1];
       const terrainChanged = this.updateTile(tile, state);
-      // Multiplayer local-worker diffs are omniscient. Keep them in the
-      // deterministic game model, but never let them alter fogged render data.
-      if (this._fogOfWar === null) {
-        this.updatedTiles.push(tile);
-        if (terrainChanged) {
-          this.updatedTerrainTiles.push(tile);
-        }
+      this.updatedTiles.push(tile);
+      if (terrainChanged) {
+        this.updatedTerrainTiles.push(tile);
       }
     }
 
@@ -462,9 +295,6 @@ export class GameView implements GameLike {
       | undefined;
     if (spawnPhaseEndUpdate) {
       this.startTick = spawnPhaseEndUpdate.startTick;
-      // Hide the local omniscient tile buffer immediately at spawn end. The
-      // first private server snapshot fills in only currently explored cells.
-      this.activateFogOfWar();
     }
     if (gu.updates[GameUpdateType.Win].length > 0) {
       this._gameOver = true;
@@ -645,10 +475,6 @@ export class GameView implements GameLike {
     });
 
     this.motion.advance(gu.tick, this.plannedUnits);
-
-    if (this._localFogEligible && this._fogOfWar !== null) {
-      this.updateLocalFogOfWar();
-    }
 
     this.populateFrame(gu);
   }
@@ -889,93 +715,6 @@ export class GameView implements GameLike {
   }
   recentlyNukedTiles(): TileRef[] {
     return this.nukeImpactTiles;
-  }
-
-  /**
-   * Switch the map renderer to an empty private fog buffer.
-   *
-   * Resetting _firstPopulate forces a full tile/terrain upload from the
-   * fog-filtered accessors. This is cheaper than constructing a giant list of
-   * every tile ref when the map first enters fog.
-   */
-  private activateFogOfWar(): void {
-    if (!this._fogEligible || this._fogOfWar !== null) return;
-
-    this._fogOfWar = new FogOfWarState(this.width(), this.height());
-    const frame = this._frame as {
-      -readonly [K in keyof FrameData]: FrameData[K];
-    };
-    frame.tileState = this._fogOfWar.tileState;
-    this._firstPopulate = true;
-    this._structuresDirty = true;
-  }
-
-  /**
-   * Solo games have no server player_view stream. Build presentation fog from
-   * the local simulation after each tick using the human player's territory
-   * and units as vision sources. Bot simulation continues behind the overlay.
-   */
-  private updateLocalFogOfWar(): void {
-    const player = this._myPlayer;
-    const fog = this._fogOfWar;
-    if (player === null || fog === null || this.inSpawnPhase()) return;
-
-    const visible = new Set<number>();
-    const ownedUnits = this.unitsOwnedBy(player.smallID());
-    const unitVisionRadius = 4;
-    const addVisible = (tile: TileRef): void => {
-      if (this._map.isValidRef(tile)) visible.add(tile);
-    };
-    const neighbors: TileRef[] = new Array(8);
-
-    this._map.forEachTile((tile) => {
-      if ((this._map.tileState(tile) & OWNER_MASK) !== player.smallID()) return;
-      addVisible(tile);
-      const count = this._map.neighbors8(tile, neighbors);
-      for (let i = 0; i < count; i++) addVisible(neighbors[i]);
-    });
-
-    for (const unit of ownedUnits) {
-      this._map.forEachTileInCircle(unit.tile(), unitVisionRadius, addVisible);
-    }
-
-    const visibleTiles = [...visible];
-    const tileStateUpdates = visibleTiles.map((tile) => ({
-      tile,
-      state: this._map.tileState(tile),
-      terrainByte: this._map.terrainByte(tile),
-    }));
-    const changes = fog.applyLocalObservation(visibleTiles, tileStateUpdates);
-
-    const changed = new Set(this.updatedTiles);
-    for (const tile of changes.changedTiles) {
-      if (!changed.has(tile)) {
-        this.updatedTiles.push(tile);
-        changed.add(tile);
-      }
-    }
-    const terrainChanged = new Set(this.updatedTerrainTiles);
-    for (const tile of changes.terrainChangedTiles) {
-      if (!terrainChanged.has(tile)) {
-        this.updatedTerrainTiles.push(tile);
-        terrainChanged.add(tile);
-      }
-    }
-  }
-
-  /** Current server-derived fog visibility, or null until fog is active. */
-  fogState(): Uint8Array | null {
-    return this._fogOfWar?.visibility ?? null;
-  }
-
-  /** Hidden cells cannot be inspected or targeted through map interactions. */
-  canSeeTile(tile: TileRef): boolean {
-    return this._fogOfWar === null || this._fogOfWar.isVisible(tile);
-  }
-
-  /** Terrain bytes from the player's last-known map, not the local full sim. */
-  renderTerrainByte(tile: TileRef): number {
-    return this._fogOfWar?.terrainByte(tile) ?? this._map.terrainByte(tile);
   }
 
   nearbyUnits(
@@ -1307,7 +1046,7 @@ export class GameView implements GameLike {
     return this._map.magnitude(ref);
   }
   terrainByte(ref: TileRef): number {
-    return this.renderTerrainByte(ref);
+    return this._map.terrainByte(ref);
   }
   setWater(ref: TileRef): void {
     this._map.setWater(ref);
@@ -1328,16 +1067,16 @@ export class GameView implements GameLike {
     this._map.setTerrainByte(ref, value);
   }
   ownerID(ref: TileRef): number {
-    return this.tileState(ref) & OWNER_MASK;
+    return this._map.ownerID(ref);
   }
   hasOwner(ref: TileRef): boolean {
-    return this.ownerID(ref) !== 0;
+    return this._map.hasOwner(ref);
   }
   setOwnerID(ref: TileRef, playerId: number): void {
     return this._map.setOwnerID(ref, playerId);
   }
   hasFallout(ref: TileRef): boolean {
-    return Boolean(this.tileState(ref) & FALLOUT_BIT);
+    return this._map.hasFallout(ref);
   }
   setFallout(ref: TileRef, value: boolean): void {
     return this._map.setFallout(ref, value);
@@ -1412,10 +1151,10 @@ export class GameView implements GameLike {
     return this._map.bfs(tile, filter);
   }
   tileState(tile: TileRef): number {
-    return this._fogOfWar?.tileState[tile] ?? this._map.tileState(tile);
+    return this._map.tileState(tile);
   }
   tileStateBuffer(): Uint16Array {
-    return this._fogOfWar?.tileState ?? this._map.tileStateBuffer();
+    return this._map.tileStateBuffer();
   }
   updateTile(tile: TileRef, state: number): boolean {
     return this._map.updateTile(tile, state);

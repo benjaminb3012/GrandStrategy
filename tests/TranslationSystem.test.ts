@@ -66,9 +66,6 @@ const IGNORED_UNUSED_KEY_PATTERNS: RegExp[] = [
   // them itself. They live here so Crowdin picks them up like any other
   // string.
   /^clan_map\./,
-  // Legacy provider-login strings are still consumed by older desktop clients
-  // and external account-linking surfaces, not by the current web login form.
-  /^(account_modal\.(clear_session|desktop_login_discord|desktop_login_google|desktop_sign_in_desc|link_discord)|main\.login_(apple|discord|google|steam))$/,
 ];
 
 type NestedTranslations = Record<string, unknown>;

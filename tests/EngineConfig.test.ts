@@ -19,17 +19,6 @@ describe("EngineConfig.unitInfo", () => {
     });
   }
 
-  it("keeps radars as independently placeable structures", () => {
-    const engine = new EngineConfig(
-      { instantBuild: false } as unknown as GameConfig,
-      false,
-    );
-    expect(engine.unitInfo(UnitType.Radar)).toMatchObject({
-      constructionDuration: 20,
-    });
-    expect(engine.unitInfo(UnitType.Radar).upgradable).toBeUndefined();
-  });
-
   it("caches per unit type", () => {
     const engine = new EngineConfig({} as unknown as GameConfig, false);
     expect(engine.unitInfo(UnitType.City)).toBe(engine.unitInfo(UnitType.City));

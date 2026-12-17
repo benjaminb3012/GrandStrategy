@@ -958,7 +958,7 @@ describe("mobile UnitDisplay layout", () => {
         await display.updateComplete;
         const warshipItem = display.querySelectorAll(
           ".unit-display-grid > *",
-        )[7];
+        )[6];
         warshipItem.dispatchEvent(new MouseEvent("mouseenter"));
         await display.updateComplete;
 

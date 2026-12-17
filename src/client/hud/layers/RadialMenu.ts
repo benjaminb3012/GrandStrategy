@@ -1,3 +1,4 @@
+import "d3-transition";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { EventBus, GameEvent } from "@openfront/shared/EventBus";
 import * as d3 from "d3";

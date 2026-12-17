@@ -922,7 +922,6 @@ export class GameView implements GameLike {
 
     const visible = new Set<number>();
     const ownedUnits = this.unitsOwnedBy(player.smallID());
-    const territoryVisionRadius = 1;
     const unitVisionRadius = 4;
     const addVisible = (tile: TileRef): void => {
       if (this._map.isValidRef(tile)) visible.add(tile);

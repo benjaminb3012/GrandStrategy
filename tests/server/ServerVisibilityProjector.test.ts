@@ -131,7 +131,7 @@ describe("server visibility projection", () => {
     expect(new ServerVisibilityProjector().build(game)).toEqual([]);
   });
 
-  it("gives completed radar coverage only to its owner in each player projection", () => {
+  it("does not extend fog-of-war visibility for completed radar buildings", () => {
     const owner = makePlayer("radar-owner", 1, new Set());
     const opponent = makePlayer("radar-opponent", 2, new Set());
     const radar = makeUnit(90, owner, 210, UnitType.Radar);
@@ -151,15 +151,14 @@ describe("server visibility projection", () => {
       (view) => view.clientID === ("radar-opponent" as ClientID),
     )!;
 
-    // The radar is at (0, 7): radius 6 includes (6, 7), but not (7, 7).
-    expect(ownerView.visibleTiles).toContain(7 * 30 + 6);
-    expect(ownerView.visibleTiles).not.toContain(7 * 30 + 7);
-    expect(ownerView.visibleTiles).toContain(210);
+    // Radar uses the same ordinary unit sight radius (4) as every other unit.
+    expect(ownerView.visibleTiles).toContain(7 * 30 + 4);
+    expect(ownerView.visibleTiles).not.toContain(7 * 30 + 5);
     expect(opponentView.visibleTiles).not.toContain(210);
-    expect(opponentView.visibleTiles).not.toContain(7 * 30 + 6);
+    expect(opponentView.visibleTiles).not.toContain(7 * 30 + 4);
   });
 
-  it("does not grant radar coverage while the radar is under construction", () => {
+  it("does not extend fog-of-war visibility while under construction either", () => {
     const owner = makePlayer("building-radar-owner", 1, new Set());
     const radar = makeUnit(91, owner, 210, UnitType.Radar, true);
     const game = {
@@ -171,7 +170,8 @@ describe("server visibility projection", () => {
     } as unknown as Game;
 
     const projection = new ServerVisibilityProjector().build(game)[0];
-    expect(projection.visibleTiles).not.toContain(7 * 30 + 6);
+    expect(projection.visibleTiles).toContain(7 * 30 + 4);
+    expect(projection.visibleTiles).not.toContain(7 * 30 + 5);
   });
 
   it("reveals enemies in vision, then preserves only their last known position after they leave", () => {

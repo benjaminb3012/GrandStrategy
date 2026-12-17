@@ -14,7 +14,6 @@ COPY packages/engine-api/package.json ./packages/engine-api/
 COPY packages/engine-lib/package.json ./packages/engine-lib/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/zbin/package.json ./packages/zbin/
-COPY packages/engine-server/package.json ./packages/engine-server/
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --ignore-scripts
 RUN npm install --no-save --ignore-scripts --package-lock=false pg@8.16.3
@@ -49,7 +48,6 @@ COPY packages/engine-api/package.json ./packages/engine-api/
 COPY packages/engine-lib/package.json ./packages/engine-lib/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/zbin/package.json ./packages/zbin/
-COPY packages/engine-server/package.json ./packages/engine-server/
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --ignore-scripts
 RUN npm install --no-save --ignore-scripts --package-lock=false pg@8.16.3

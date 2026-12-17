@@ -6,7 +6,6 @@ import {
   HumansVsNations,
   RankedType,
 } from "@openfront/engine-api/game/GameTypes";
-import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import {
   AllPlayersStats,
   ClientID,
@@ -23,11 +22,6 @@ import {
   Winner,
 } from "@openfront/engine-api/Schemas";
 import { adjustForTeams } from "@openfront/engine-lib/game/TeamAssignment";
-import {
-  AuthoritativeGame,
-  loadServerMapFiles,
-  SpectatorView,
-} from "@openfront/engine-server";
 import { isAdminRole } from "@openfront/shared/ApiSchemas";
 import { CloseCode, CloseReason } from "@openfront/shared/CloseCodes";
 import { GameEnv } from "@openfront/shared/configuration/Env";
@@ -54,7 +48,6 @@ import {
   ServerPongMessage,
   ServerPrestartMessageSchema,
   ServerRedirectMessage,
-  ServerPlayerViewMessage,
   ServerStartGameMessage,
   ServerTurnMessage,
   WireGameStartInfo,
@@ -71,10 +64,6 @@ import { Logger } from "winston";
 import WebSocket from "ws";
 import { z } from "zod";
 import { archive, finalizeGameRecord } from "./Archive";
-import {
-  AuthoritativeHashMonitor,
-  type AuthoritativeHashMismatch,
-} from "./AuthoritativeHashMonitor";
 import {
   clanOverflowApplies,
   countSeated,
@@ -120,9 +109,6 @@ import {
 // A non-spectator join landing this soon after start() is someone who meant
 // to play and missed it; after this they are taken to have come to watch.
 const LATE_JOIN_GRACE_MS = 5_000;
-
-// The public spectator stream trails the live game by two committed turns.
-const SPECTATOR_DELAY_TICKS = 2;
 
 export type JoinResult =
   | "joined"
@@ -214,12 +200,6 @@ export interface GameServerDeps {
   // so a test can pin a value it can assert on; production always takes the
   // random default.
   mintGroupToken: () => string;
-  // The server simulation starts in shadow mode during the staged authority
-  // rollout. It consumes validated turns but does not publish omniscient state.
-  serverSimulationMode: () => "off" | "shadow";
-  createAuthoritativeGame: (
-    gameStartInfo: WireGameStartInfo,
-  ) => Promise<AuthoritativeGame>;
 }
 
 // 16 URL-safe characters of CSPRNG output — 12 bytes is exactly 16 base64url
@@ -241,17 +221,6 @@ function defaultGameServerDeps(): GameServerDeps {
     turnIntervalMs: () => ServerEnv.turnIntervalMs(),
     gatekeeper: noopGatekeeper,
     mintGroupToken,
-    serverSimulationMode: () => ServerEnv.serverSimulationMode(),
-    createAuthoritativeGame: async (gameStartInfo) => {
-      const workerId = ServerEnv.workerId() ?? 0;
-      const baseUrl = `http://127.0.0.1:${ServerEnv.workerPortByIndex(workerId)}`;
-      const map = await loadServerMapFiles(
-        baseUrl,
-        gameStartInfo.config.gameMap,
-        gameStartInfo.config.gameMapSize,
-      );
-      return AuthoritativeGame.create(gameStartInfo, map);
-    },
   };
 }
 
@@ -276,11 +245,6 @@ export class GameServer {
 
   private turns: Turn[] = [];
   private intents: StampedIntent[] = [];
-  // Spectators receive the public turn stream two committed turns late.
-  private readonly delayedSpectatorTurns = new SpectatorView<Turn>(
-    SPECTATOR_DELAY_TICKS,
-  );
-  private lastSpectatorReleasedTurn = -1;
   // Who joined, who is connected, and the per-account reconnect, admission
   // and kick flags (see Roster.ts). The join policy stays here.
   private readonly clients = new Roster();
@@ -299,14 +263,6 @@ export class GameServer {
   private hasReachedMaxPlayerCount: boolean = false;
 
   private endTurnIntervalID: ReturnType<typeof setInterval> | undefined;
-
-  // The server simulation is initialized asynchronously from the same
-  // validated start info clients receive. Turns remain ordered while map
-  // assets and the engine are loading.
-  private authoritativeSimulationReady: Promise<AuthoritativeGame | null> | null =
-    null;
-  private authoritativeTurnChain: Promise<void> = Promise.resolve();
-  private readonly authoritativeHashMonitor = new AuthoritativeHashMonitor();
 
   private lastPingUpdate = 0;
 
@@ -1067,7 +1023,6 @@ export class GameServer {
 
     if (this.stage === "started") {
       this.sendStartGameMsg(client.ws, lastTurn);
-      this.queueAuthoritativePlayerView(client);
     }
     return true;
   }
@@ -1089,7 +1044,6 @@ export class GameServer {
         // Client is already connected, no auth required, send start game message if game has started
         if (this.stage === "started") {
           this.sendStartGameMsg(client.ws, clientMsg.lastTurn);
-          this.queueAuthoritativePlayerView(client);
         }
         break;
       }
@@ -1129,14 +1083,6 @@ export class GameServer {
       }
       case "hash": {
         client.hashes.set(clientMsg.turnNumber, clientMsg.hash);
-        const mismatch = this.authoritativeHashMonitor.recordClientHash(
-          client.clientID,
-          clientMsg.turnNumber,
-          clientMsg.hash,
-        );
-        if (mismatch !== null) {
-          this.logAuthoritativeHashMismatch(mismatch);
-        }
         break;
       }
       case "spectate": {
@@ -1586,10 +1532,6 @@ export class GameServer {
     // every client receives in the start message.
     this.zbinCtx = createGameWireContext(this.gameStartInfo.players);
 
-    if (this.deps.serverSimulationMode() === "shadow") {
-      this.startAuthoritativeSimulation();
-    }
-
     this.endTurnIntervalID = setInterval(
       () => this.endTurn(),
       this.deps.turnIntervalMs(),
@@ -1601,220 +1543,6 @@ export class GameServer {
       });
       this.sendStartGameMsg(c.ws, 0);
     });
-  }
-
-  /**
-   * Start a server-side deterministic shadow of the match. This does not yet
-   * replace the client update protocol: it is a safe integration stage used
-   * to prove that authenticated, committed turns execute on the server before
-   * per-player projections become the source of truth.
-   */
-  private startAuthoritativeSimulation(): void {
-    if (this.authoritativeSimulationReady !== null) return;
-
-    this.authoritativeSimulationReady = this.deps
-      .createAuthoritativeGame(this.gameStartInfo)
-      .then((simulation) => {
-        this.log.info("server simulation shadow initialized", {
-          gameID: this.id,
-          map: this.gameStartInfo.config.gameMap,
-        });
-        return simulation;
-      })
-      .catch((error: unknown) => {
-        this.log.error("server simulation shadow could not initialize", {
-          gameID: this.id,
-          map: this.gameStartInfo.config.gameMap,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return null;
-      });
-  }
-
-  /** Queue exactly the committed turn; never trust a client-supplied identity. */
-  private queueAuthoritativeTurn(turn: Turn): void {
-    const ready = this.authoritativeSimulationReady;
-    if (ready === null) return;
-
-    this.authoritativeTurnChain = this.authoritativeTurnChain
-      .then(async () => {
-        const simulation = await ready;
-        if (simulation === null) return;
-
-        try {
-          simulation.submitCommittedTurn(turn);
-
-          // Normally one tick is pending. After a successful restore, the
-          // retained failed turn is retried before the newly committed turn.
-          // Bound catch-up work so a broken match cannot monopolize the worker.
-          let executed = 0;
-          while (simulation.pendingTurns() > 0 && executed < 2) {
-            await simulation.executeNextTick();
-            this.publishPlayerViews(simulation.buildPlayerViews());
-
-            // Until the complete per-player tile/player/event projector is
-            // available, drain but never forward omniscient engine diffs. This
-            // keeps the shadow rollout memory-bounded and prevents accidental
-            // disclosure of hidden map or player state.
-            const pendingEngineUpdates = simulation.takeUpdates();
-            for (const update of pendingEngineUpdates) {
-              const hashUpdates = update.updates[GameUpdateType.Hash] ?? [];
-              for (const hashUpdate of hashUpdates) {
-                const mismatches =
-                  this.authoritativeHashMonitor.recordServerHash(
-                    hashUpdate.tick,
-                    hashUpdate.hash,
-                    this.clients.active().map((activeClient) => ({
-                      clientID: activeClient.clientID,
-                      hashes: activeClient.hashes,
-                    })),
-                  );
-                for (const mismatch of mismatches) {
-                  this.logAuthoritativeHashMismatch(mismatch);
-                }
-              }
-            }
-            if (pendingEngineUpdates.length > 0) {
-              this.log.debug("drained authoritative engine updates", {
-                gameID: this.id,
-                turnNumber: turn.turnNumber,
-                batches: pendingEngineUpdates.length,
-                hashChecks: pendingEngineUpdates.reduce(
-                  (count, update) =>
-                    count + (update.updates[GameUpdateType.Hash]?.length ?? 0),
-                  0,
-                ),
-              });
-            }
-            executed++;
-          }
-
-          if (simulation.pendingTurns() > 0) {
-            this.log.warn(
-              "server simulation shadow is behind committed turns",
-              {
-                gameID: this.id,
-                turnNumber: turn.turnNumber,
-                pendingTurns: simulation.pendingTurns(),
-              },
-            );
-          }
-        } catch (error) {
-          this.log.error("server simulation shadow tick failed", {
-            gameID: this.id,
-            turnNumber: turn.turnNumber,
-            recoveryState: simulation.recoveryState(),
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        this.log.error("server simulation shadow queue failed", {
-          gameID: this.id,
-          turnNumber: turn.turnNumber,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
-  }
-
-  private logAuthoritativeHashMismatch(
-    mismatch: AuthoritativeHashMismatch,
-  ): void {
-    this.log.warn("client state differs from authoritative shadow", {
-      gameID: this.id,
-      clientID: mismatch.clientID,
-      tick: mismatch.tick,
-      authoritativeHash: mismatch.authoritativeHash,
-      clientHash: mismatch.clientHash,
-    });
-  }
-
-  /**
-   * Send the server-built reconnaissance projection only to its matching
-   * authenticated player. This remains a shadow diagnostic stream: the
-   * existing turn protocol is still the gameplay source of truth.
-   */
-  private publishPlayerViews(
-    views: ReturnType<AuthoritativeGame["buildPlayerViews"]>,
-  ): void {
-    if (this.zbinCtx === undefined) return;
-
-    for (const projection of views) {
-      const client = this.clients.get(projection.clientID);
-      if (
-        client === undefined ||
-        client.spectator ||
-        !this.clients.isConnected(client) ||
-        client.ws.readyState !== client.ws.OPEN
-      ) {
-        continue;
-      }
-
-      const message: ServerPlayerViewMessage = {
-        type: "player_view",
-        tick: projection.view.tick,
-        units: projection.view.units,
-        unitUpdates: projection.unitUpdates,
-        removedUnitIds: projection.removedUnitIds,
-        visibleTiles: projection.visibleTiles,
-        hiddenTiles: projection.hiddenTiles,
-        exploredTiles: projection.exploredTiles,
-        tileStateUpdates: projection.tileStateUpdates,
-        fogSnapshot: projection.fogSnapshot,
-      };
-      client.ws.send(encodeServerMessage(message, this.zbinCtx));
-    }
-  }
-
-  /**
-   * Re-send a fresh private server projection after a player reconnects.
-   * The send is serialized behind already committed turns, so the snapshot
-   * cannot race ahead of the authoritative simulation. The client may receive
-   * it before replaying its turns; its tick gate applies it once caught up.
-   */
-  private queueAuthoritativePlayerView(client: Client): void {
-    const ready = this.authoritativeSimulationReady;
-    if (ready === null || client.spectator) return;
-
-    this.authoritativeTurnChain = this.authoritativeTurnChain
-      .then(async () => {
-        const simulation = await ready;
-        if (
-          simulation === null ||
-          client.spectator ||
-          !this.clients.isConnected(client) ||
-          client.ws.readyState !== client.ws.OPEN ||
-          this.zbinCtx === undefined
-        ) {
-          return;
-        }
-
-        const projection = simulation
-          .buildPlayerViews(client.clientID)
-          .find((view) => view.clientID === client.clientID);
-        if (projection === undefined) return;
-
-        const message: ServerPlayerViewMessage = {
-          type: "player_view",
-          tick: projection.view.tick,
-          units: projection.view.units,
-          unitUpdates: projection.unitUpdates,
-          removedUnitIds: projection.removedUnitIds,
-          visibleTiles: projection.visibleTiles,
-          hiddenTiles: projection.hiddenTiles,
-          exploredTiles: projection.exploredTiles,
-          tileStateUpdates: projection.tileStateUpdates,
-          fogSnapshot: projection.fogSnapshot,
-        };
-        client.ws.send(encodeServerMessage(message, this.zbinCtx));
-      })
-      .catch((error: unknown) => {
-        this.log.error("failed to send authoritative reconnect view", {
-          gameID: this.id,
-          clientID: client.clientID,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
   }
 
   // Connected clients who will actually play (plus disconnected non-spectator
@@ -2239,9 +1967,7 @@ export class GameServer {
         encodeServerMessage(
           {
             type: "start",
-            turns: client.spectator
-              ? this.turns.slice(lastTurn, this.lastSpectatorReleasedTurn + 1)
-              : this.turns.slice(lastTurn),
+            turns: this.turns.slice(lastTurn),
             gameStartInfo: this.names.startInfoFor(
               client.clientID,
               isAdminRole(client.role),
@@ -2276,14 +2002,12 @@ export class GameServer {
       intents: this.intents,
     };
     this.turns.push(pastTurn);
-    this.delayedSpectatorTurns.enqueue(pastTurn.turnNumber, pastTurn);
     this.intents = [];
     this.gatekeeper.turnCommitted(
       pastTurn.turnNumber,
       pastTurn.intents.length,
       pastTurn.intents,
     );
-    this.queueAuthoritativeTurn(pastTurn);
 
     this.handleSynchronization();
     this.checkDisconnectedStatus();
@@ -2295,27 +2019,8 @@ export class GameServer {
       } satisfies ServerTurnMessage,
       this.zbinCtx,
     );
-    const releasedSpectatorTurns = this.delayedSpectatorTurns.release(
-      pastTurn.turnNumber,
-    );
-    if (releasedSpectatorTurns.length > 0) {
-      this.lastSpectatorReleasedTurn =
-        releasedSpectatorTurns[releasedSpectatorTurns.length - 1].tick;
-    }
-    const spectatorMessages = releasedSpectatorTurns.map(({ view }) =>
-      encodeServerMessage(
-        {
-          type: "turn",
-          turn: view,
-        } satisfies ServerTurnMessage,
-        this.zbinCtx,
-      ),
-    );
     this.clients.active().forEach((c) => {
-      if (c.ws.readyState !== c.ws.OPEN) return;
-      if (c.spectator) {
-        spectatorMessages.forEach((spectatorMsg) => c.ws.send(spectatorMsg));
-      } else {
+      if (c.ws.readyState === c.ws.OPEN) {
         c.ws.send(msg);
       }
     });

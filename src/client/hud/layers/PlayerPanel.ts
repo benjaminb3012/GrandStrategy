@@ -667,7 +667,8 @@ export class PlayerPanel extends LitElement implements Controller {
     `;
   }
 
-  private renderRelationPill(other: PlayerView, my: PlayerView) {
+  private renderRelationPillIfNation(other: PlayerView, my: PlayerView) {
+    if (other.type() !== PlayerType.Nation) return html``;
     if (other.isTraitor()) return html``;
     if (my?.isAlliedWith && my.isAlliedWith(other)) return html``;
     if (!this.otherProfile || !my) return html``;
@@ -789,7 +790,8 @@ export class PlayerPanel extends LitElement implements Controller {
           ></player-card>
           ${this.renderCloseButton()}
         </div>
-        ${this.renderTraitorBadge(other)} ${this.renderRelationPill(other, my)}
+        ${this.renderTraitorBadge(other)}
+        ${this.renderRelationPillIfNation(other, my)}
       `;
     }
     const flagPath = other.cosmetics.flag;
@@ -861,7 +863,8 @@ export class PlayerPanel extends LitElement implements Controller {
         }
         ${this.renderCloseButton()}
       </div>
-      ${this.renderTraitorBadge(other)} ${this.renderRelationPill(other, my)}
+      ${this.renderTraitorBadge(other)}
+      ${this.renderRelationPillIfNation(other, my)}
     `;
   }
 
@@ -958,7 +961,7 @@ export class PlayerPanel extends LitElement implements Controller {
           class="flex items-center justify-end gap-2 text-[14px] font-semibold"
         >
           ${
-            other.hasEmbargoAgainst(my) || my.hasEmbargoAgainst(other)
+            other.hasEmbargoAgainst(my)
               ? html`<span class="text-amber-400"
                   >${translateText("player_panel.stopped")}</span
                 >`

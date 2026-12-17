@@ -1,9 +1,4 @@
-import {
-  GameMapSize,
-  TrainType,
-  UnitType,
-} from "@openfront/engine-api/game/GameTypes";
-import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
+import { GameMapSize } from "@openfront/engine-api/game/GameTypes";
 import {
   ArchivedPlayerStatsSchema,
   PlayerStatsSchema,
@@ -59,8 +54,7 @@ export type ServerMessage =
   | ServerLobbyInfoMessage
   | ServerNewLobbyMessage
   | ServerPongMessage
-  | ServerRedirectMessage
-  | ServerPlayerViewMessage;
+  | ServerRedirectMessage;
 
 export type ServerTurnMessage = z.infer<typeof ServerTurnMessageSchema>;
 
@@ -85,10 +79,6 @@ export type ServerLobbyInfoMessage = z.infer<
 export type ServerNewLobbyMessage = z.infer<typeof ServerNewLobbyMessageSchema>;
 
 export type ServerRedirectMessage = z.infer<typeof ServerRedirectMessageSchema>;
-
-export type ServerPlayerViewMessage = z.infer<
-  typeof ServerPlayerViewMessageSchema
->;
 
 export type ClientSendWinnerMessage = z.infer<typeof ClientSendWinnerSchema>;
 
@@ -669,99 +659,6 @@ export const ServerRedirectMessageSchema = z.object({
   gameID: ID,
 });
 
-/**
- * A server-built, per-player reconnaissance projection. It deliberately
- * carries no player identity: the authenticated websocket connection is the
- * recipient, and hidden unit positions are never included in this message.
- */
-const ServerUnitUpdateSchema = z.object({
-  type: z.literal(GameUpdateType.Unit),
-  unitType: z.nativeEnum(UnitType),
-  troops: zb.uint(),
-  id: zb.uint(),
-  ownerID: zb.uint(),
-  lastOwnerID: zb.uint().optional(),
-  pos: zb.uint(),
-  lastPos: zb.uint(),
-  isActive: z.boolean(),
-  reachedTarget: z.boolean(),
-  warshipState: z
-    .object({
-      state: z.enum(["patrolling", "retreating", "docked"]),
-      patrolTile: zb.uint().optional(),
-      retreatPort: zb.uint().optional(),
-      isInCombat: z.boolean().optional(),
-      lastCombatTick: zb.uint(),
-      veterancy: zb.uint(),
-      veterancyProgress: zb.uint(),
-    })
-    .optional(),
-  transportShipState: z
-    .object({
-      isRetreating: z.boolean(),
-      troops: zb.uint(),
-    })
-    .optional(),
-  nukeState: z
-    .object({
-      trajectory: zb.uint().array().optional(),
-      trajectoryIndex: zb.uint().optional(),
-      targetedBySam: z.boolean(),
-      waitTicks: zb.uint(),
-    })
-    .optional(),
-  targetable: z.boolean(),
-  markedForDeletion: z.union([zb.uint(), z.literal(false)]),
-  targetUnitId: zb.uint().optional(),
-  targetTile: zb.uint().optional(),
-  health: zb.float().optional(),
-  underConstruction: z.boolean().optional(),
-  missileTimerQueue: zb.uint().array(),
-  level: zb.uint(),
-  hasTrainStation: z.boolean(),
-  trainType: z.nativeEnum(TrainType).optional(),
-  loaded: z.boolean().optional(),
-  samUpgrade: z
-    .object({
-      upgradeStartTick: zb.uint().optional(),
-      startRange: zb.float(),
-      targetLevel: zb.uint(),
-      duration: zb.uint(),
-    })
-    .optional(),
-});
-
-export const ServerPlayerViewMessageSchema = z.object({
-  type: z.literal("player_view"),
-  tick: zb.uint(),
-  units: z.array(
-    z.object({
-      unitId: zb.uint(),
-      ownerSmallId: zb.uint(),
-      unitType: z.string().max(64),
-      tile: zb.uint(),
-      lastSeenTick: zb.uint(),
-      isCurrent: z.boolean(),
-    }),
-  ),
-  removedUnitIds: zb.uint().array(),
-  unitUpdates: ServerUnitUpdateSchema.array(),
-  // Private fog-of-war deltas: visibleTiles contains newly visible cells
-  // (the full set on snapshots), hiddenTiles leaves vision, and exploredTiles
-  // plus tileStateUpdates contain new observations (complete on snapshots).
-  visibleTiles: zb.uint().array(),
-  hiddenTiles: zb.uint().array(),
-  exploredTiles: zb.uint().array(),
-  tileStateUpdates: z.array(
-    z.object({
-      tile: zb.uint(),
-      state: zb.uint(),
-      terrainByte: zb.uint(),
-    }),
-  ),
-  fogSnapshot: z.boolean(),
-});
-
 export const ServerMessageSchema = zb.compile(
   zb.discriminatedUnion("type", [
     ServerTurnMessageSchema,
@@ -775,7 +672,6 @@ export const ServerMessageSchema = zb.compile(
     ServerPongMessageSchema,
     // Appended, never inserted: variant order is the wire tag (zbin/README.md).
     ServerRedirectMessageSchema,
-    ServerPlayerViewMessageSchema,
   ]),
 );
 

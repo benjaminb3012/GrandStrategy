@@ -885,7 +885,7 @@ test("a terrain write over the batch limit goes in several batches", () => {
   expect(doc.terrain.every((b) => b === WATER)).toBe(true);
 });
 
-test("defense posts and radars are structures without levels, as the document checks", async () => {
+test("a defense post is the one structure without levels, as the document checks", async () => {
   const { runner } = await engine(newScenarioDocument("Levels", W, H));
   expect(
     Structures.types.filter((t) => !runner.game.unitInfo(t).upgradable),

@@ -141,14 +141,6 @@ export class ServerEnv {
   static turnIntervalMs(): number {
     return 100;
   }
-
-  // The deterministic server simulation is initially opt-in while the
-  // per-player update protocol is being integrated and load-tested.
-  static serverSimulationMode(): "off" | "shadow" {
-    return process.env.FLOCKOSWARS_SERVER_SIMULATION === "shadow"
-      ? "shadow"
-      : "off";
-  }
   static gameCreationRate(): number {
     return ServerEnv.gameEnv === GameEnv.Dev ? 5 * 1000 : 2 * 60 * 1000;
   }

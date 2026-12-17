@@ -196,7 +196,7 @@ export class WebGLFrameBuilder {
     const mapSize = mapWidth * mapHeight;
     const allTerrain = new Uint8Array(mapSize);
     for (let i = 0; i < mapSize; i++) {
-      allTerrain[i] = gameView.renderTerrainByte(i);
+      allTerrain[i] = gameView.terrainByte(i);
     }
     view.applyTerrainRects(
       [{ x: 0, y: 0, w: mapWidth, h: mapHeight }],
@@ -363,7 +363,7 @@ export class WebGLFrameBuilder {
     const { rects, bytes } = buildTerrainRowSpans(
       refs,
       gameView.width(),
-      (ref) => gameView.renderTerrainByte(ref),
+      (ref) => gameView.terrainByte(ref),
     );
     this.view.applyTerrainRects(rects, bytes);
   }

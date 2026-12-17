@@ -397,23 +397,6 @@ export class EngineConfig extends Config {
           UnitType.Factory,
           UnitType.Port,
         );
-      case UnitType.Radar:
-        return (_game: Game, player: Player) => {
-          if (
-            player.type() === PlayerType.Human &&
-            this.hasInfiniteGoldFor(player)
-          ) {
-            return 0n;
-          }
-          const purchases = player.unitsConstructed(UnitType.Radar);
-          let numerator = 5_000n;
-          let denominator = 1n;
-          for (let i = 0; i < purchases; i++) {
-            numerator *= 3n;
-            denominator *= 2n;
-          }
-          return numerator / denominator;
-        };
       case UnitType.TransportShip:
       case UnitType.Shell:
       case UnitType.SAMMissile:

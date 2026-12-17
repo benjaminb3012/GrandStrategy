@@ -149,6 +149,7 @@ export class StructurePass {
         this.typeToAtlasCol.set(header.unitTypes[i], col);
       }
     }
+
     // Compile shaders
     this.program = createProgram(
       gl,

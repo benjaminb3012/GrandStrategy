@@ -224,10 +224,6 @@ export class ConstructionExecution implements Execution {
       case UnitType.Factory:
         this.mg.addExecution(structureExecution(this.structure!));
         break;
-      case UnitType.Radar:
-        // Radar is a passive structure. It needs no recurring execution;
-        // avoiding a synthetic no-op execution also keeps snapshots lean.
-        break;
       default:
         console.warn(
           `unit type ${this.constructionType} cannot be constructed`,
@@ -244,7 +240,6 @@ export class ConstructionExecution implements Execution {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
-      case UnitType.Radar:
         return true;
       default:
         return false;
